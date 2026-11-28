@@ -20,38 +20,18 @@ name = "blvm"
 path = "src/bin/main.rs"
 
 [dependencies]
-# default-features = false on blvm-node: feature set is listed explicitly in [features].default (includes `governance` for module bootstrap).
+# default-features = false on blvm-node: feature set is listed explicitly in [features].default (includes `module-bootstrap` for module install).
 blvm-node = { version = ">=0.1, <1", default-features = false }
 blvm-sdk = { version = ">=0.1, <1", optional = true, features = ["wasm-modules"] }
 clap = { version = "=4.4.11", features = ["derive"] }
-tokio = { version = "=1.54.1", features = ["full", "rt-multi-thread", "signal"] }
+tokio = { version = "=1.54.1", features = ["macros", "rt", "rt-multi-thread", "sync", "time", "net", "io-util", "fs", "process", "signal"] }
 tracing = "=0.1.44"
 tracing-subscriber = { version = "=0.3.20", features = ["env-filter"] }
 anyhow = "=1.0.104"
 toml = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "=1.0.133"
-reqwest = { version = "0.12", features = ["json"], default-features = false }
 hex = "0.4"
-# RUSTSEC-2026-0009: iroh/rcgen pull time 0.3.45; force patched release (strip-patch CI has no blvm-node git patch).
-time = { version = ">=0.3.47", default-features = false }
-# RUSTSEC-2026-0338 through 0342. quinn 0.11.12 requires quinn-proto >= 0.11.18.
-quinn-proto = "=0.11.19"
-# RUSTSEC-2026-0204: sled 0.34.7 allows crossbeam-epoch 0.9.5, which still resolves to 0.9.18.
-# Off the minimal feature. Rayon can still pull it in transitively.
-crossbeam-epoch = { version = ">=0.9.20", optional = true }
-# RUSTSEC-2026-0258 via reqwest/hyper. Direct pin is off for minimal.
-h2 = { version = ">=0.4.16", optional = true }
-# RUSTSEC-2026-0346/0347/0348/0349. blvm-node allows the 0.23 line.
-# Off the minimal feature.
-rustls = { version = ">=0.23.46, <0.24", optional = true }
-# RUSTSEC-2026-0233/0234/0235. blvm-node 0.1.57 pins rkyv =0.8.18; older locks kept 0.8.16.
-rkyv = "=0.8.18"
-
-# iroh → reqwest/native-tls → openssl-sys: cross aarch64 linkers lack target libssl.
-# Vendored OpenSSL applies only when building for Linux aarch64 (CI cross + native Pi).
-[target.'cfg(all(target_os = "linux", target_arch = "aarch64"))'.dependencies]
-openssl = { version = "0.10", features = ["vendored"] }
 
 # Local monorepo: use sibling checkouts instead of crates.io (omit this file on CI if you need a pure registry build).
 [patch.crates-io]
@@ -77,12 +57,11 @@ default = [
     "dandelion",
     "blvm-node/rest-api",
     "blvm-node/compression",
-    "governance",
-    "dep:crossbeam-epoch",
-    "dep:h2",
-    "dep:rustls",
+    "blvm-node/jemalloc",
+    "blvm-node/module-encryption",
+    "module-bootstrap",
 ]
-# Same source as the default node, without modules, iroh, governance,
+# Same source as the default node, without modules, iroh, module-bootstrap,
 # utxo-commitments, dandelion, rest-api, or sigop.
 # `cargo build --release --no-default-features --features minimal`
 # scripts/release/build-minimal.sh copies the binary to blvm-minimal.
@@ -92,7 +71,7 @@ production = ["blvm-node/production"]
 # RocksDB storage backend (Linux/macOS only — not available for Windows cross-compile)
 rocksdb = ["blvm-node/rocksdb"]
 # Sled embedded storage backend (cross-platform)
-sled = ["blvm-node/sled", "dep:crossbeam-epoch"]
+sled = ["blvm-node/sled"]
 # Redb embedded storage backend (cross-platform)
 redb = ["blvm-node/redb"]
 # heed3 / LMDB (MVCC mmap store; requires liblmdb)
@@ -106,6 +85,7 @@ ibd-dev = ["blvm-node/ibd-dev"]
 # Experimental features (passed through from blvm-node)
 utxo-commitments = ["blvm-node/utxo-commitments"]
 governance = ["blvm-node/governance"]
+module-bootstrap = ["blvm-node/module-bootstrap"]
 dandelion = ["blvm-node/dandelion"]
 stratum-v2 = ["blvm-node/stratum-v2"]
 sigop = ["blvm-node/sigop"]

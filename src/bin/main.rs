@@ -1491,32 +1491,24 @@ async fn rpc_call_with_bearer(
     params: Value,
     token: &str,
 ) -> Result<Value> {
-    let url = format!("http://{rpc_addr}");
-    let client = reqwest::Client::new();
     let request = json!({
         "jsonrpc": "2.0",
         "method": method,
         "params": params,
         "id": 1
     });
-    let response = client
-        .post(&url)
-        .header("Authorization", format!("Bearer {token}"))
-        .json(&request)
-        .send()
-        .await
-        .map_err(|e| {
-            let hint = rpc_connect_failure_hint(rpc_addr);
-            anyhow::anyhow!("Failed to connect to RPC server at {rpc_addr}{hint}: {e}")
-        })?;
-    let status = response.status();
-    if !status.is_success() {
+    let body = serde_json::to_vec(&request).context("Failed to encode RPC request")?;
+    let (status, bytes) =
+        blvm_node::rpc::local_client::post_json(rpc_addr, body, Some(&format!("Bearer {token}")))
+            .await
+            .map_err(|e| {
+                let hint = rpc_connect_failure_hint(rpc_addr);
+                anyhow::anyhow!("Failed to connect to RPC server at {rpc_addr}{hint}: {e}")
+            })?;
+    if !(200..300).contains(&status) {
         anyhow::bail!("RPC request failed with status: {status}");
     }
-    let json: Value = response
-        .json()
-        .await
-        .context("Failed to parse RPC response")?;
+    let json: Value = serde_json::from_slice(&bytes).context("Failed to parse RPC response")?;
     if let Some(error) = json.get("error") {
         anyhow::bail!("RPC error: {error}");
     }
@@ -1532,39 +1524,34 @@ async fn rpc_call_with_auth(
     user: Option<&str>,
     password: Option<&str>,
 ) -> Result<Value> {
-    let url = format!("http://{rpc_addr}");
-    let client = reqwest::Client::new();
     let request = json!({
         "jsonrpc": "2.0",
         "method": method,
         "params": params,
         "id": 1
     });
-
-    let mut req = client.post(&url).json(&request);
-
+    let body = serde_json::to_vec(&request).context("Failed to encode RPC request")?;
     // Only attach credentials when explicitly configured — sending default btc/"" causes 401
     // against localhost nodes in rate-limit-only mode (auth manager present, auth not required).
-    if user.is_some() || password.is_some() {
-        let rpc_user = user.unwrap_or("btc");
-        let rpc_password = password.unwrap_or("");
-        req = req.basic_auth(rpc_user, Some(rpc_password));
-    }
-
-    let response = req.send().await.map_err(|e| {
-        let hint = rpc_connect_failure_hint(rpc_addr);
-        anyhow::anyhow!("Failed to connect to RPC server at {rpc_addr}{hint}: {e}")
-    })?;
-
-    let status = response.status();
-    if !status.is_success() {
+    let authorization = if user.is_some() || password.is_some() {
+        Some(blvm_node::rpc::local_client::basic_authorization(
+            user.unwrap_or("btc"),
+            password.unwrap_or(""),
+        ))
+    } else {
+        None
+    };
+    let (status, bytes) =
+        blvm_node::rpc::local_client::post_json(rpc_addr, body, authorization.as_deref())
+            .await
+            .map_err(|e| {
+                let hint = rpc_connect_failure_hint(rpc_addr);
+                anyhow::anyhow!("Failed to connect to RPC server at {rpc_addr}{hint}: {e}")
+            })?;
+    if !(200..300).contains(&status) {
         anyhow::bail!("RPC request failed with status: {status}");
     }
-
-    let json: Value = response
-        .json()
-        .await
-        .context("Failed to parse RPC response")?;
+    let json: Value = serde_json::from_slice(&bytes).context("Failed to parse RPC response")?;
 
     if let Some(error) = json.get("error") {
         anyhow::bail!("RPC error: {error}");
@@ -2387,7 +2374,7 @@ mod tests {
     /// Highest `0.1.*` GitHub release for each default module, checked the way
     /// bootstrap installs it: tag manifest version, then `sha256sums.txt` for
     /// every platform this release ships.
-    #[cfg(feature = "governance")]
+    #[cfg(feature = "module-bootstrap")]
     #[test]
     #[ignore = "contacts GitHub; CI runs this before a release tag"]
     fn default_modules_have_installable_releases() {
