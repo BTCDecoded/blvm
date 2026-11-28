@@ -2374,7 +2374,7 @@ mod tests {
     /// Highest `0.1.*` GitHub release for each default module, checked the way
     /// bootstrap installs it: tag manifest version, then `sha256sums.txt` for
     /// every platform this release ships.
-    #[cfg(feature = "module-bootstrap")]
+    #[cfg(feature = "governance")]
     #[test]
     #[ignore = "contacts GitHub; CI runs this before a release tag"]
     fn default_modules_have_installable_releases() {

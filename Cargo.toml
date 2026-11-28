@@ -20,7 +20,7 @@ name = "blvm"
 path = "src/bin/main.rs"
 
 [dependencies]
-# default-features = false on blvm-node: feature set is listed explicitly in [features].default (includes `module-bootstrap` for module install).
+# default-features = false on blvm-node: feature set is listed explicitly in [features].default.
 blvm-node = { version = ">=0.1, <1", default-features = false }
 blvm-sdk = { version = ">=0.1, <1", optional = true, features = ["wasm-modules"] }
 clap = { version = "=4.4.11", features = ["derive"] }
@@ -58,10 +58,8 @@ default = [
     "blvm-node/rest-api",
     "blvm-node/compression",
     "blvm-node/jemalloc",
-    "blvm-node/module-encryption",
-    "module-bootstrap",
 ]
-# Same source as the default node, without modules, iroh, module-bootstrap,
+# Same source as the default node, without modules, iroh,
 # utxo-commitments, dandelion, rest-api, or sigop.
 # `cargo build --release --no-default-features --features minimal`
 # scripts/release/build-minimal.sh copies the binary to blvm-minimal.
@@ -85,7 +83,6 @@ ibd-dev = ["blvm-node/ibd-dev"]
 # Experimental features (passed through from blvm-node)
 utxo-commitments = ["blvm-node/utxo-commitments"]
 governance = ["blvm-node/governance"]
-module-bootstrap = ["blvm-node/module-bootstrap"]
 dandelion = ["blvm-node/dandelion"]
 stratum-v2 = ["blvm-node/stratum-v2"]
 sigop = ["blvm-node/sigop"]
