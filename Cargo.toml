@@ -58,6 +58,7 @@ default = [
     "blvm-node/rest-api",
     "blvm-node/compression",
     "blvm-node/jemalloc",
+    "rocksdb",
 ]
 # Same source as the default node, without modules, iroh,
 # utxo-commitments, dandelion, rest-api, or sigop.
@@ -66,7 +67,7 @@ default = [
 minimal = ["blvm-node/minimal"]
 # Production optimizations (enables blvm-node production features)
 production = ["blvm-node/production"]
-# RocksDB storage backend (Linux/macOS only — not available for Windows cross-compile)
+# Bitcoin Core import. On the default build. `minimal` uses blvm-node's minimal set, which leaves this off.
 rocksdb = ["blvm-node/rocksdb"]
 # Sled embedded storage backend (cross-platform)
 sled = ["blvm-node/sled"]
