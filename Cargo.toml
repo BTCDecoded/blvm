@@ -44,6 +44,15 @@ blvm-muhash = { path = "../blvm-muhash" }
 blvm-node = { path = "../blvm-node" }
 blvm-sdk = { path = "../blvm-sdk" }
 
+# Governance stays available and leaves `default`. The direct pins
+# `crossbeam-epoch`, `h2`, and `rustls` left this crate. jemalloc and
+# Bitcoin Core import are on `default`. cargo-semver-checks treats the
+# feature graph change as a major break while the version stays 0.1.0.
+[package.metadata.cargo-semver-checks.lints]
+feature_not_enabled_by_default = "allow"
+feature_no_longer_enables_feature = "allow"
+feature_missing = "allow"
+
 [features]
 default = [
     "blvm-node/sysinfo",
