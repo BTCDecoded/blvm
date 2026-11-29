@@ -369,9 +369,9 @@ async fn main() -> Result<()> {
     // Handle subcommands
     match cli.command {
         Some(Command::Status { rpc_addr }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
-            handle_status(rpc_addr, &config).await
+            handle_status(rpc_addr, &config, &data_dir).await
         }
         Some(Command::Health { rpc_addr }) => {
             let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
@@ -380,24 +380,24 @@ async fn main() -> Result<()> {
         }
         Some(Command::Version) => handle_version(),
         Some(Command::Chain { rpc_addr }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
-            handle_chain(rpc_addr, &config).await
+            handle_chain(rpc_addr, &config, &data_dir).await
         }
         Some(Command::Peers { rpc_addr }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
-            handle_peers(rpc_addr, &config).await
+            handle_peers(rpc_addr, &config, &data_dir).await
         }
         Some(Command::Network { rpc_addr }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
-            handle_network(rpc_addr, &config).await
+            handle_network(rpc_addr, &config, &data_dir).await
         }
         Some(Command::Sync { rpc_addr }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
-            handle_sync(rpc_addr, &config).await
+            handle_sync(rpc_addr, &config, &data_dir).await
         }
         Some(Command::Config { ref subcommand }) => match subcommand {
             ConfigCommand::Profiles => handle_config_profiles(),
@@ -453,18 +453,18 @@ async fn main() -> Result<()> {
             ref params,
             rpc_addr,
         }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
             let params: Value = serde_json::from_str(params).context("Invalid JSON parameters")?;
-            handle_rpc(rpc_addr, method, params, &config).await
+            handle_rpc(rpc_addr, method, params, &config, &data_dir).await
         }
         Some(Command::Module {
             ref subcommand,
             rpc_addr,
         }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
-            handle_module(rpc_addr, subcommand, &config).await
+            handle_module(rpc_addr, subcommand, &config, &data_dir).await
         }
         Some(Command::ConfigPath { ref module }) => {
             let (config, data_dir, _, _, _) = build_final_config(&cli)?;
@@ -474,7 +474,7 @@ async fn main() -> Result<()> {
             ref module,
             rpc_addr,
         }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
             handle_module(
                 rpc_addr,
@@ -482,6 +482,7 @@ async fn main() -> Result<()> {
                     name: module.clone(),
                 },
                 &config,
+                &data_dir,
             )
             .await
         }
@@ -489,7 +490,7 @@ async fn main() -> Result<()> {
             ref module,
             rpc_addr,
         }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
             handle_module(
                 rpc_addr,
@@ -497,6 +498,7 @@ async fn main() -> Result<()> {
                     name: module.clone(),
                 },
                 &config,
+                &data_dir,
             )
             .await
         }
@@ -504,7 +506,7 @@ async fn main() -> Result<()> {
             ref module,
             rpc_addr,
         }) => {
-            let (config, _, _, resolved_rpc, _) = build_final_config(&cli)?;
+            let (config, data_dir, _, resolved_rpc, _) = build_final_config(&cli)?;
             let rpc_addr = rpc_addr.unwrap_or(resolved_rpc);
             handle_module(
                 rpc_addr,
@@ -512,12 +514,13 @@ async fn main() -> Result<()> {
                     name: module.clone(),
                 },
                 &config,
+                &data_dir,
             )
             .await
         }
         Some(Command::ModuleCli(ref args)) => {
-            let (config, _, _, rpc_addr, _) = build_final_config(&cli)?;
-            handle_module_cli(rpc_addr, args, &config).await
+            let (config, data_dir, _, rpc_addr, _) = build_final_config(&cli)?;
+            handle_module_cli(rpc_addr, args, &config, &data_dir).await
         }
         None | Some(Command::Start) => {
             // Start node (default behavior)
@@ -1455,6 +1458,7 @@ async fn rpc_call(rpc_addr: SocketAddr, method: &str, params: Value) -> Result<V
 async fn rpc_call_with_config(
     rpc_addr: SocketAddr,
     config: &NodeConfig,
+    data_dir: &str,
     method: &str,
     params: Value,
 ) -> Result<Value> {
@@ -1476,11 +1480,17 @@ async fn rpc_call_with_config(
             )
             .await;
         }
-        if auth.required {
-            anyhow::bail!(
-                "RPC authentication required: set [rpc_auth].admin_tokens, tokens, or password in the same config file used with --config"
-            );
-        }
+    }
+    // A fresh node writes `{datadir}/.cookie` and requires auth. The password is
+    // not copied back into the config the CLI loaded, so status/peers/sync/chain
+    // have to read the same file health already reads.
+    if let Some((user, password)) = cookie_if_no_configured_secret(config, data_dir) {
+        return rpc_call_with_auth(rpc_addr, method, params, Some(&user), Some(&password)).await;
+    }
+    if config.rpc_auth.as_ref().is_some_and(|auth| auth.required) {
+        anyhow::bail!(
+            "RPC authentication required: set [rpc_auth].admin_tokens, tokens, or password in the same config file used with --config"
+        );
     }
     rpc_call(rpc_addr, method, params).await
 }
@@ -1563,10 +1573,13 @@ async fn rpc_call_with_auth(
 }
 
 // Subcommand handlers
-async fn handle_status(rpc_addr: SocketAddr, config: &NodeConfig) -> Result<()> {
-    let chain_info = rpc_call_with_config(rpc_addr, config, "getblockchaininfo", json!([])).await?;
-    let network_info = rpc_call_with_config(rpc_addr, config, "getnetworkinfo", json!([])).await?;
-    let peer_info = rpc_call_with_config(rpc_addr, config, "getpeerinfo", json!([])).await?;
+async fn handle_status(rpc_addr: SocketAddr, config: &NodeConfig, data_dir: &str) -> Result<()> {
+    let chain_info =
+        rpc_call_with_config(rpc_addr, config, data_dir, "getblockchaininfo", json!([])).await?;
+    let network_info =
+        rpc_call_with_config(rpc_addr, config, data_dir, "getnetworkinfo", json!([])).await?;
+    let peer_info =
+        rpc_call_with_config(rpc_addr, config, data_dir, "getpeerinfo", json!([])).await?;
 
     println!("=== Node Status ===");
     println!(
@@ -1636,7 +1649,7 @@ async fn handle_health(rpc_addr: SocketAddr, config: &NodeConfig, data_dir: &str
         )
         .await
     } else {
-        rpc_call_with_config(rpc_addr, config, "getblockchaininfo", json!([])).await
+        rpc_call_with_config(rpc_addr, config, data_dir, "getblockchaininfo", json!([])).await
     };
     match result {
         Ok(_) => {
@@ -1680,8 +1693,9 @@ fn handle_version() -> Result<()> {
     Ok(())
 }
 
-async fn handle_chain(rpc_addr: SocketAddr, config: &NodeConfig) -> Result<()> {
-    let info = rpc_call_with_config(rpc_addr, config, "getblockchaininfo", json!([])).await?;
+async fn handle_chain(rpc_addr: SocketAddr, config: &NodeConfig, data_dir: &str) -> Result<()> {
+    let info =
+        rpc_call_with_config(rpc_addr, config, data_dir, "getblockchaininfo", json!([])).await?;
 
     println!("=== Blockchain Information ===");
     println!(
@@ -1711,8 +1725,8 @@ async fn handle_chain(rpc_addr: SocketAddr, config: &NodeConfig) -> Result<()> {
     Ok(())
 }
 
-async fn handle_peers(rpc_addr: SocketAddr, config: &NodeConfig) -> Result<()> {
-    let peers = rpc_call_with_config(rpc_addr, config, "getpeerinfo", json!([])).await?;
+async fn handle_peers(rpc_addr: SocketAddr, config: &NodeConfig, data_dir: &str) -> Result<()> {
+    let peers = rpc_call_with_config(rpc_addr, config, data_dir, "getpeerinfo", json!([])).await?;
 
     println!("=== Connected Peers ===");
     if let Some(peer_array) = peers.as_array() {
@@ -1737,8 +1751,9 @@ async fn handle_peers(rpc_addr: SocketAddr, config: &NodeConfig) -> Result<()> {
     Ok(())
 }
 
-async fn handle_network(rpc_addr: SocketAddr, config: &NodeConfig) -> Result<()> {
-    let info = rpc_call_with_config(rpc_addr, config, "getnetworkinfo", json!([])).await?;
+async fn handle_network(rpc_addr: SocketAddr, config: &NodeConfig, data_dir: &str) -> Result<()> {
+    let info =
+        rpc_call_with_config(rpc_addr, config, data_dir, "getnetworkinfo", json!([])).await?;
 
     println!("=== Network Information ===");
     println!(
@@ -1774,8 +1789,9 @@ async fn handle_network(rpc_addr: SocketAddr, config: &NodeConfig) -> Result<()>
     Ok(())
 }
 
-async fn handle_sync(rpc_addr: SocketAddr, config: &NodeConfig) -> Result<()> {
-    let info = rpc_call_with_config(rpc_addr, config, "getblockchaininfo", json!([])).await?;
+async fn handle_sync(rpc_addr: SocketAddr, config: &NodeConfig, data_dir: &str) -> Result<()> {
+    let info =
+        rpc_call_with_config(rpc_addr, config, data_dir, "getblockchaininfo", json!([])).await?;
 
     let blocks = info.get("blocks").and_then(|v| v.as_u64()).unwrap_or(0);
     let headers = info.get("headers").and_then(|v| v.as_u64()).unwrap_or(0);
@@ -2012,8 +2028,9 @@ async fn handle_rpc(
     method: &str,
     params: Value,
     config: &NodeConfig,
+    data_dir: &str,
 ) -> Result<()> {
-    let result = rpc_call_with_config(rpc_addr, config, method, params).await?;
+    let result = rpc_call_with_config(rpc_addr, config, data_dir, method, params).await?;
     println!("{}", serde_json::to_string_pretty(&result)?);
     Ok(())
 }
@@ -2022,6 +2039,7 @@ async fn handle_module(
     rpc_addr: SocketAddr,
     subcommand: &ModuleCommand,
     config: &NodeConfig,
+    data_dir: &str,
 ) -> Result<()> {
     let (method, params) = match subcommand {
         ModuleCommand::Load { name } => ("loadmodule", json!([name])),
@@ -2029,7 +2047,7 @@ async fn handle_module(
         ModuleCommand::Reload { name } => ("reloadmodule", json!([name])),
         ModuleCommand::List => ("listmodules", json!([])),
     };
-    let result = rpc_call_with_config(rpc_addr, config, method, params).await?;
+    let result = rpc_call_with_config(rpc_addr, config, data_dir, method, params).await?;
     println!("{}", serde_json::to_string_pretty(&result)?);
     Ok(())
 }
@@ -2039,6 +2057,7 @@ async fn handle_module_cli(
     rpc_addr: SocketAddr,
     args: &[String],
     config: &NodeConfig,
+    data_dir: &str,
 ) -> Result<()> {
     if args.len() < 2 {
         anyhow::bail!(
@@ -2055,7 +2074,7 @@ async fn handle_module_cli(
         p.extend(sub_args.into_iter().map(Value::from));
         Value::Array(p)
     };
-    let result = rpc_call_with_config(rpc_addr, config, "runmodulecli", params).await?;
+    let result = rpc_call_with_config(rpc_addr, config, data_dir, "runmodulecli", params).await?;
     let stdout = result.get("stdout").and_then(|v| v.as_str()).unwrap_or("");
     let stderr = result.get("stderr").and_then(|v| v.as_str()).unwrap_or("");
     let exit_code = result
@@ -2091,6 +2110,23 @@ mod tests {
         assert_eq!(password, "abc");
         assert!(parse_cookie_line("").is_none());
         assert!(parse_cookie_line(":secret").is_none());
+        let _ = std::fs::remove_file(dir.join(".cookie"));
+        let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[test]
+    fn cookie_is_read_when_auth_is_required_and_no_secret_is_set() {
+        let dir = std::env::temp_dir().join(format!("blvm-cookie-required-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        std::fs::write(dir.join(".cookie"), "__cookie__:required-secret\n").expect("cookie");
+        let mut config = NodeConfig::default();
+        config.rpc_auth = Some(blvm_node::config::RpcAuthConfig::default());
+        assert!(config.rpc_auth.as_ref().expect("auth").required);
+        let (user, password) =
+            cookie_if_no_configured_secret(&config, dir.to_str().expect("utf8 path"))
+                .expect("cookie credentials");
+        assert_eq!(user, "__cookie__");
+        assert_eq!(password, "required-secret");
         let _ = std::fs::remove_file(dir.join(".cookie"));
         let _ = std::fs::remove_dir(&dir);
     }
