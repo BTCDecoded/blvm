@@ -2,6 +2,10 @@
 # Multi-stage image for GHCR; build context must be crates.io-clean (no [patch.crates-io] — CI strips before build).
 FROM rust:1.88-bookworm AS builder
 WORKDIR /app
+# Empty on the nightly image. A release build must print this version.
+ARG BLVM_VERSION
+# The release image must not link libcudart. nvcc on the builder would compile kernels.
+ENV BLVM_SECP256K1_NO_GPU=1
 # librocksdb-sys uses bindgen → libclang; RocksDB itself needs cmake + a C++ toolchain.
 # Native compression libs match typical Debian rocksdb builds (see blvm-node CI).
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -11,7 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . .
-RUN cargo build --locked --release
+RUN cargo build --locked --release \
+ && if [ -n "${BLVM_VERSION}" ]; then \
+      test "$(./target/release/blvm version | head -n 1)" = "blvm ${BLVM_VERSION}"; \
+    fi
 
 FROM debian:bookworm-slim
 # uid 61100 is outside Debian's system range so a rebuild does not pick a new id.
