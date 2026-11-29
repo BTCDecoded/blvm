@@ -526,6 +526,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64, builds]
     permissions:
       contents: write
+      actions: write
       id-token: write
       attestations: write
     if: |
@@ -669,6 +670,18 @@ jobs:
           grep -A 1 '^name = "blvm"$' Cargo.lock | grep -qx "version = \"${VERSION}\"" \
             || { echo "❌ Cargo.lock root version bump failed"; exit 1; }
           echo "✅ Cargo.toml and Cargo.lock bumped to ${VERSION}"
+
+      # The version tag points at HEAD, which does not contain this bump.
+      # docker-ghcr checks that tag out and must build this exact pair.
+      - name: Upload release Cargo.toml and Cargo.lock
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-manifest
+          path: |
+            Cargo.toml
+            Cargo.lock
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Install packaging tools and cross-compilers
         run: |
@@ -1447,6 +1460,7 @@ jobs:
     runs-on: [self-hosted, Linux, X64, builds]
     permissions:
       contents: read
+      actions: read
       packages: write
     # Any successful `release` job (push, manual workflow_dispatch, etc.): publish image.
     # Do not gate on `github.event_name == 'push'` — that skipped GHCR on manual runs.
@@ -1465,11 +1479,13 @@ jobs:
           ref: ${{ needs.release.outputs.version_tag }}
           fetch-depth: 0
 
-      - name: Strip [patch.crates-io] for crates.io-only build (matches CI)
-        uses: BTCDecoded/rust-ci/strip-patch-crates-io@a67baba81bbfbdbeb8784f9384584b69a7e0e8f5
-
-      - name: Regenerate Cargo.lock without path patches
-        run: cargo generate-lockfile
+      # The tag is the pre-bump commit. Overlay the manifest the release job
+      # built and locked, instead of generating a new lock at the old version.
+      - name: Use the release Cargo.toml and Cargo.lock
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-manifest
+          path: .
 
       - name: Set GHCR image name (must be lowercase)
         id: ghcr
@@ -1501,6 +1517,8 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            BLVM_VERSION=${{ needs.release.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
