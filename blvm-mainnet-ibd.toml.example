@@ -43,12 +43,13 @@ database_backend = "heed3"
 # map_size_mb = 2097152
 
 [storage.pruning]
-# Every 144 blocks, drop bodies behind keep_blocks. The block-accepted path
-# does this during sync. incremental_prune_during_ibd skips writing bodies
-# outside keep_blocks for normal and aggressive. Deleting them during IBD
-# still requires aggressive.
+# incremental_prune_during_ibd: during the first sync, do not write bodies
+# outside keep_blocks. Without it every body is written and nothing is
+# deleted until IBD ends, so the first sync needs room for the whole chain.
+# auto_prune: after IBD, every 144 blocks, drop bodies behind keep_blocks.
 # mode is disabled (keep every body), normal, or aggressive. aggressive also
 # writes UTXO commitments. Omitted keep_blocks is 288.
+incremental_prune_during_ibd = true
 auto_prune = true
 mode = "normal"
 keep_blocks = 144
