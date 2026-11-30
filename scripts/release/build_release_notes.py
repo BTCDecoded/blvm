@@ -2,19 +2,14 @@
 """Accumulate project release notes from git tags.
 
 Each project tag gets one section: commits in this repository since the
-previous tag, crate versions from Cargo.lock at that tag, checksums when the
-tag has them, and the advisory JSON at that tag. A later run leaves a
-published section as it was and rewrites only Unreleased.
-
-Security lines come from the advisory JSON files. The generator copies the
-id, severity, state, crate release, and fix commit. It does not invent an id
-or a project release for an unfixed advisory.
+previous tag, crate versions from Cargo.lock at that tag, and checksums when
+the tag has them. A later run leaves a published section as it was and
+rewrites only Unreleased. The advisory record is not copied into the notes.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import subprocess
 from pathlib import Path
@@ -86,62 +81,39 @@ def collect(root: Path, since: str, names: list[str]) -> dict[str, list[str]]:
     return buckets
 
 
-def load_advisories(directory: Path) -> list[dict]:
-    if not directory.is_dir():
-        return []
-    records = []
-    for path in sorted(directory.glob("BLVM-*.json")):
-        record = json.loads(path.read_text())
-        if record.get("id") != path.stem:
-            raise SystemExit(f"{path.name} id does not match the file name")
-        records.append(record)
-    return records
+ADVISORY_MARK = "Ids copied from the advisory JSON at this revision."
 
 
-def format_advisory(record: dict) -> str:
-    extra = record.get("database_specific") or {}
-    advisory_id = str(record.get("id") or "")
-    severity = extra.get("blvm_severity") or "unset"
-    state = extra.get("state") or "unset"
-    crates = ", ".join(extra.get("blvm_crates") or []) or "unset"
-    fixed = extra.get("fixed_version") or "unset"
-    crate_release = extra.get("release") or "unset"
-    summary = " ".join(str(record.get("summary") or "").split())
-    commit = extra.get("fix_commit") or ""
-    fix_url = ""
-    for ref in record.get("references") or []:
-        if ref.get("type") == "FIX" and ref.get("url"):
-            fix_url = str(ref["url"])
-            break
-    link = ""
-    if fix_url and commit:
-        link = f" ([{commit[:12]}]({fix_url}))"
-    elif fix_url:
-        link = f" ([fix]({fix_url}))"
-    return (
-        f"- {advisory_id} ({severity}, {state}, {crates}, "
-        f"fixed version {fixed}, crate release {crate_release}): {summary}{link}"
+def drop_advisory_catalog(section: str) -> str:
+    """Remove a pasted advisory catalog. Commit lines in the section stay."""
+    if ADVISORY_MARK not in section:
+        return section
+    kept: list[str] = []
+    skipping = False
+    for line in section.splitlines(keepends=True):
+        if ADVISORY_MARK in line:
+            skipping = True
+            continue
+        if skipping:
+            if line.startswith("### ") and not line.startswith("#### "):
+                skipping = False
+                kept.append(line)
+            continue
+        kept.append(line)
+    text = "".join(kept)
+    text = text.replace(
+        "### Security\n\n### ",
+        "### Security\n\n- None in this range.\n\n### ",
     )
-
-
-def advisory_sections(records: list[dict]) -> tuple[list[str], list[str]]:
-    closed = []
-    opened = []
-    for record in records:
-        extra = record.get("database_specific") or {}
-        line = format_advisory(record)
-        if extra.get("state") == "closed":
-            closed.append(line)
-        else:
-            opened.append(line)
-    return closed, opened
+    if text.rstrip().endswith("### Security"):
+        text = text.rstrip() + "\n\n- None in this range.\n"
+    return text
 
 
 def render(
     version: str,
     buckets: dict[str, list[str]],
     manifest: str,
-    advisories: list[dict] | None = None,
 ) -> str:
     order = [
         ("consensus", "Consensus"),
@@ -159,39 +131,18 @@ def render(
         manifest,
         "",
     ]
-    closed, opened = advisory_sections(advisories or [])
     for key, title in order:
         lines.append(f"## {title}")
         lines.append("")
-        if key == "security":
-            lines.append("Ids below are copied from the advisory record.")
-            lines.append("")
-            lines.append("### Closed")
-            lines.append("")
-            lines.extend(closed or ["- None in the advisory record."])
-            lines.append("")
-            lines.append("### Open")
-            lines.append("")
-            lines.extend(opened or ["- None in the advisory record."])
-            lines.append("")
-            lines.append("### Commits classified as security")
-            lines.append("")
-            rows = buckets[key]
-            lines.extend(rows or ["- None in this range."])
-            lines.append("")
-            continue
         rows = buckets[key]
-        if not rows:
-            lines.append("- None in this range.")
-        else:
-            lines.extend(rows)
+        lines.extend(rows or ["- None in this range."])
         lines.append("")
     return "\n".join(lines)
 
 
 HEADER = """# BLVM release notes
 
-Each section is generated from the previous git tag, `Cargo.lock` at that tag, and the advisory JSON. Unreleased is rewritten from commits after the latest tag. A published section is left as it was.
+Each section is the commits since the previous tag, the linked crate versions from `Cargo.lock`, and checksums when the tag has them. Unreleased is rewritten from commits after the latest tag. A published section is left as it was.
 """
 
 PROJECT_TAG = re.compile(r"^v(?:0\.[2-9]\.|[1-9])")
@@ -273,29 +224,11 @@ def show_file(repo: Path, rev: str, path: str) -> str | None:
         return None
 
 
-def advisories_at(repo: Path, rev: str) -> list[dict]:
-    try:
-        listing = git(repo, "ls-tree", "-r", "--name-only", rev, "docs/security/advisories")
-    except subprocess.CalledProcessError:
-        return []
-    records = []
-    for path in sorted(line for line in listing.splitlines() if line.endswith(".json")):
-        text = show_file(repo, rev, path)
-        if text is None:
-            continue
-        record = json.loads(text)
-        if record.get("id") != Path(path).stem:
-            raise SystemExit(f"{path} id does not match the file name")
-        records.append(record)
-    return records
-
-
 def section_body(
     repo: Path,
     revision: str,
     previous: str,
     lock_text: str | None,
-    records: list[dict],
     checksums: str | None,
     differential: str,
 ) -> str:
@@ -333,22 +266,9 @@ def section_body(
         ("fixes", "Fixes"),
         ("internal", "Internal"),
     ]
-    closed, opened = advisory_sections(records)
     for key, title in order:
         lines.append(f"### {title}")
         lines.append("")
-        if key == "security":
-            lines.append("Ids copied from the advisory JSON at this revision.")
-            lines.append("")
-            lines.append("#### Closed")
-            lines.append("")
-            lines.extend(closed or ["- None in the advisory record."])
-            lines.append("")
-            lines.append("#### Open")
-            lines.append("")
-            lines.extend(opened or ["- None in the advisory record."])
-            lines.append("")
-            continue
         rows = buckets[key]
         lines.extend(rows or ["- None in this range."])
         lines.append("")
@@ -426,6 +346,7 @@ def accumulate(repo: Path) -> str:
     if path.is_file():
         existing = path.read_text()
     _, kept = parse_notes(existing) if existing else ("", {})
+    kept = {name: drop_advisory_catalog(body) for name, body in kept.items()}
     tags = project_tags(repo, head)
     order = ["Unreleased"]
     sections: dict[str, str] = {}
@@ -443,7 +364,6 @@ def accumulate(repo: Path) -> str:
             f"{prev}..{tag}",
             prev,
             lock,
-            advisories_at(repo, tag),
             show_file(repo, tag, sums_path),
             differential_at(repo, tag),
         )
@@ -456,12 +376,22 @@ def accumulate(repo: Path) -> str:
         unreleased_rev,
         latest,
         show_file(repo, "HEAD", "Cargo.lock"),
-        advisories_at(repo, "HEAD"),
         None,
         differential_at(repo, "HEAD"),
     )
     sections["Unreleased"] = "## [Unreleased]\n\n" + unreleased
     return assemble(sections, order)
+
+
+def release_section(text: str, version: str) -> str:
+    """The notes for one release: its heading and the commits in that range."""
+    if version.startswith("v"):
+        version = version[1:]
+    _, sections = parse_notes(text)
+    body = sections.get(version)
+    if body is None:
+        raise SystemExit(f"no release section for {version}")
+    return body if body.endswith("\n") else body + "\n"
 
 
 def published(text: str) -> dict[str, str]:
@@ -488,49 +418,37 @@ def check_notes(path: Path, fresh: str) -> int:
 
 
 def self_test() -> int:
-    closed = {
-        "id": "BLVM-2026-0001",
-        "summary": "An overflowing output sum was an internal error instead of an invalid block",
-        "references": [
-            {
-                "type": "FIX",
-                "url": "https://github.com/BTCDecoded/blvm-consensus/commit/e58e0ad2003a0474d0bb7d9751af29f6b426d3c1",
-            }
-        ],
-        "database_specific": {
-            "blvm_severity": "consensus",
-            "state": "closed",
-            "blvm_crates": ["blvm-consensus"],
-            "fixed_version": "0.1.80",
-            "release": "0.1.80",
-            "fix_commit": "e58e0ad2003a0474d0bb7d9751af29f6b426d3c1",
-        },
-    }
-    opened = {
-        "id": "BLVM-2026-0109",
-        "summary": "RUSTSEC-2026-0491 still applies to the dependency tree",
-        "references": [],
-        "database_specific": {
-            "blvm_severity": "resource exhaustion",
-            "state": "open",
-            "blvm_crates": ["blvm", "blvm-node"],
-            "fixed_version": None,
-            "release": None,
-            "fix_commit": None,
-        },
-    }
     buckets = {key: [] for key in ("consensus", "breaking", "security", "features", "fixes", "internal")}
-    text = render("0.2.0-beta.1", buckets, "manifest", [closed, opened])
-    security = text.split("## Security", 1)[1].split("## Features", 1)[0]
-    if "BLVM-2026-0001" not in security or "e58e0ad2003a" not in security:
-        print("closed advisory id or fix commit missing")
+    buckets["security"] = [
+        "- stop a leaked secret ([abcdefabcdef](https://github.com/BTCDecoded/blvm/commit/abcdefabcdef))"
+    ]
+    buckets["fixes"] = [
+        "- resume from the checkpoint ([111111111111](https://github.com/BTCDecoded/blvm/commit/111111111111))"
+    ]
+    text = render("0.3.0", buckets, "manifest")
+    if "BLVM-2026" in text or "advisory" in text.lower():
+        print("advisory catalog leaked into the notes")
         return 1
-    if "BLVM-2026-0109" not in security or "fixed version unset" not in security:
-        print("open advisory was dropped or marked fixed")
+    if "stop a leaked secret" not in text or "resume from the checkpoint" not in text:
+        print("release commits missing")
         return 1
-    open_line = next(line for line in security.splitlines() if "BLVM-2026-0109" in line)
-    if "0.2.0-beta.1" in open_line or "BLVM-2026-9999" in text:
-        print("open advisory claimed a project release, or an unknown id appeared")
+    catalog = (
+        "### Security\n\n"
+        "Ids copied from the advisory JSON at this revision.\n\n"
+        "#### Closed\n\n"
+        "- BLVM-2026-0001\n\n"
+        "#### Open\n\n"
+        "- BLVM-2026-0101 still applies\n\n"
+        "### Features\n\n"
+        "- a fix\n"
+    )
+    stripped = drop_advisory_catalog(catalog)
+    if "BLVM-2026" in stripped or "None in this range." not in stripped or "a fix" not in stripped:
+        print("advisory catalog was not removed")
+        return 1
+    plain = "### Security\n\n- stop a leaked secret\n\n### Features\n\n- a fix\n"
+    if drop_advisory_catalog(plain) != plain:
+        print("a commit line was treated as an advisory")
         return 1
     if "DIFFERENTIAL_RECORD_ID: pending" not in text:
         print("differential placeholder missing")
@@ -562,6 +480,13 @@ def self_test() -> int:
     if check_notes(sample, again) != 1:
         print("check accepted an edited published section")
         return 1
+    one = release_section(again, "v0.2.0-beta.1")
+    if one != first:
+        print("one release section was not extracted")
+        return 1
+    if "Unreleased" in one or "old" in one:
+        print("one release section included another release")
+        return 1
     print("self-test passed")
     return 0
 
@@ -577,11 +502,6 @@ def main() -> int:
         "--repos",
         default="blvm,blvm-node,blvm-consensus,blvm-protocol,blvm-spec,blvm-spec-lock,blvm-primitives",
     )
-    parser.add_argument(
-        "--advisories",
-        type=Path,
-        help="Directory of BLVM-*.json advisory files. Missing directory leaves the section empty.",
-    )
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument(
         "--accumulate",
@@ -594,11 +514,29 @@ def main() -> int:
         action="store_true",
         help="Fail when a published section differs from regeneration. Unreleased may be behind HEAD.",
     )
+    parser.add_argument(
+        "--body",
+        help="Write only this version's section. Accepts the tag with or without a leading v.",
+    )
+    parser.add_argument("--body-out", type=Path, help="Where --body writes. Defaults to stdout.")
     args = parser.parse_args()
     if args.self_test:
         return self_test()
+    repo = args.repo or Path.cwd()
+    if args.body:
+        notes = repo / "docs" / "release" / "RELEASE_NOTES.md"
+        if not notes.is_file():
+            print(f"missing {notes}")
+            return 1
+        body = release_section(notes.read_text(), args.body)
+        if args.body_out:
+            args.body_out.parent.mkdir(parents=True, exist_ok=True)
+            args.body_out.write_text(body)
+            print(args.body_out)
+        else:
+            print(body, end="")
+        return 0
     if args.accumulate or args.check:
-        repo = args.repo or Path.cwd()
         text = accumulate(repo)
         out = repo / "docs" / "release" / "RELEASE_NOTES.md"
         if args.check:
@@ -609,9 +547,8 @@ def main() -> int:
         return 0
     if not args.root or not args.version or not args.manifest or not args.out:
         parser.error("--root, --version, --manifest, and --out are required")
-    advisories = load_advisories(args.advisories) if args.advisories else []
     buckets = collect(args.root, args.since, [name for name in args.repos.split(",") if name])
-    text = render(args.version, buckets, args.manifest.read_text().strip(), advisories)
+    text = render(args.version, buckets, args.manifest.read_text().strip())
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(text)
     print(args.out)
