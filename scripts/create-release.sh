@@ -40,7 +40,10 @@ create_release_notes() {
     esac
     mkdir -p "$ARTIFACTS_DIR"
     python3 "${SCRIPT_DIR}/release/build_release_notes.py" --accumulate --repo "${COMMONS_DIR}"
-    cp "${COMMONS_DIR}/docs/release/RELEASE_NOTES.md" "$notes_file"
+    python3 "${SCRIPT_DIR}/release/build_release_notes.py" \
+        --repo "${COMMONS_DIR}" \
+        --body "${VERSION_TAG}" \
+        --body-out "$notes_file"
     log_success "Created release notes: ${notes_file}"
 }
 

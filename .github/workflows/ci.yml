@@ -943,13 +943,19 @@ jobs:
           fi
 
       - name: Compile release notes
+        env:
+          VERSION_TAG: ${{ steps.version.outputs.version_tag }}
         run: |
           set -euo pipefail
           python3 scripts/release/build_release_notes.py \
             --accumulate \
             --repo "${GITHUB_WORKSPACE}"
           test -s docs/release/RELEASE_NOTES.md
-          cp docs/release/RELEASE_NOTES.md release-notes.md
+          python3 scripts/release/build_release_notes.py \
+            --repo "${GITHUB_WORKSPACE}" \
+            --body "${VERSION_TAG}" \
+            --body-out release-notes.md
+          test -s release-notes.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@26994186c0ac3ef5cae75ac16aa32e8153525f77
