@@ -305,9 +305,12 @@ jobs:
             fi
           done
           
-          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
-            echo "⚠️  Some Windows builds failed: ${FAILED_REPOS[*]}"
+          if printf '%s\n' "${FAILED_REPOS[@]}" | grep -qx blvm; then
+            echo "⚠️  Windows blvm build failed: ${FAILED_REPOS[*]}"
             exit 1
+          fi
+          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
+            echo "⚠️  Optional Windows builds failed: ${FAILED_REPOS[*]}"
           fi
         env:
           PARENT_DIR: ${{ github.workspace }}
@@ -347,9 +350,12 @@ jobs:
             fi
           done
           
-          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
-            echo "⚠️  Some Windows builds failed: ${FAILED_REPOS[*]}"
+          if printf '%s\n' "${FAILED_REPOS[@]}" | grep -qx blvm; then
+            echo "⚠️  Windows blvm build failed: ${FAILED_REPOS[*]}"
             exit 1
+          fi
+          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
+            echo "⚠️  Optional Windows builds failed: ${FAILED_REPOS[*]}"
           fi
         env:
           PARENT_DIR: ${{ github.workspace }}
@@ -515,11 +521,23 @@ jobs:
           blvm/scripts/rebuild-for-release.sh base "${{ github.workspace }}"
         env:
           RUSTFLAGS: "-C debuginfo=0"
+
+      - name: Build Linux aarch64 release binary
+        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}
+        run: |
+          cd blvm
+          chmod +x scripts/ci-build-aarch64.sh
+          ver="${{ inputs.version_tag }}"
+          ver="${ver#v}"
+          scripts/ci-build-aarch64.sh "${GITHUB_WORKSPACE}/blvm/target" "$ver"
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
       
       - name: Collect artifacts (base variant)
         run: |
           if [ "${{ inputs.platform }}" = "linux" ] || [ "${{ inputs.platform }}" = "both" ]; then
             blvm/scripts/collect-artifacts.sh linux-x86_64 base
+            blvm/scripts/collect-artifacts.sh linux-aarch64 base
           fi
           if [ "${{ inputs.platform }}" = "windows" ] || [ "${{ inputs.platform }}" = "both" ]; then
             blvm/scripts/collect-artifacts.sh windows-x86_64 base
@@ -814,6 +832,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="${{ inputs.version_tag }}"
+          ver="${tag#v}"
           dest=blvm/artifacts/upload
           mkdir -p "$dest"
           shopt -s nullglob
@@ -822,6 +841,9 @@ jobs:
             "blvm/artifacts/blvm-${tag}-"*.zip \
             "blvm/artifacts/blvm-experimental-${tag}-"*.tar.gz \
             "blvm/artifacts/blvm-experimental-${tag}-"*.zip \
+            "blvm/artifacts/blvm-${ver}-linux-x86_64" \
+            "blvm/artifacts/blvm-${ver}-linux-aarch64" \
+            "blvm/artifacts/blvm-${ver}-windows-x86_64.exe" \
             blvm/artifacts/SHA256SUMS-blvm-* \
             blvm/artifacts/blvm_*.deb \
             blvm/artifacts/blvm-experimental_*.deb \
@@ -858,4 +880,26 @@ jobs:
             echo "release title is '${actual}', expected '${expected}'" >&2
             exit 1
           fi
+
+      - name: Dispatch marketing site rebuild
+        env:
+          TOKEN: ${{ secrets.WEBSITE_REPO_DISPATCH_TOKEN }}
+          VERSION_TAG: ${{ inputs.version_tag }}
+          SOURCE_REPO: ${{ github.repository }}
+        run: |
+          if [ -z "${TOKEN:-}" ]; then
+            echo "::notice::WEBSITE_REPO_DISPATCH_TOKEN is not set — skipping marketing site dispatch."
+            exit 0
+          fi
+          BODY=$(jq -nc --arg t "${VERSION_TAG}" --arg r "${SOURCE_REPO}" \
+            '{"event_type":"blvm-release","client_payload":{"tag":$t,"source_repo":$r}}')
+          for REPO in website commons-website; do
+            echo "Dispatching blvm-release → BTCDecoded/${REPO} …"
+            curl -fsSL -X POST \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/BTCDecoded/${REPO}/dispatches" \
+              -d "${BODY}"
+          done
 

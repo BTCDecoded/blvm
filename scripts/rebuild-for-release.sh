@@ -45,7 +45,8 @@ if [ "$VARIANT" = "base" ]; then
     cargo build --release --locked --target x86_64-pc-windows-gnu --features production
     echo "--- blvm-sdk Windows (base) ---"
     cd "${ROOT}/blvm-sdk"
-    cargo build --release --locked --target x86_64-pc-windows-gnu --bins
+    # timer-poll imports the unix-only IPC client. The install set is the blvm binary.
+    cargo build --release --locked --target x86_64-pc-windows-gnu --bins || echo "⚠️  blvm-sdk Windows base build skipped"
   elif [ "$WANT_WIN" = true ]; then
     echo "ℹ️  x86_64-pc-windows-gnu not installed; skipping Windows base rebuild"
   fi
