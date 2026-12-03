@@ -384,13 +384,20 @@ def accumulate(repo: Path) -> str:
 
 
 def release_section(text: str, version: str) -> str:
-    """The notes for one release: its heading and the commits in that range."""
+    """The notes for one release: its heading and the commits in that range.
+
+    A tag that does not exist yet has no published section. The GitHub release
+    body is the Unreleased range, which is the commits since the previous tag.
+    """
     if version.startswith("v"):
         version = version[1:]
     _, sections = parse_notes(text)
     body = sections.get(version)
     if body is None:
-        raise SystemExit(f"no release section for {version}")
+        body = sections.get("Unreleased")
+        if body is None:
+            raise SystemExit(f"no release section for {version}")
+        body = body.replace("## [Unreleased]", f"## [{version}]", 1)
     return body if body.endswith("\n") else body + "\n"
 
 
@@ -486,6 +493,13 @@ def self_test() -> int:
         return 1
     if "Unreleased" in one or "old" in one:
         print("one release section included another release")
+        return 1
+    pending = release_section(again, "v0.3.0-rc.1")
+    if not pending.startswith("## [0.3.0-rc.1]\n"):
+        print("a tag that is not published yet did not use Unreleased")
+        return 1
+    if "kept" in pending or "0.2.0-beta.1" in pending:
+        print("an unpublished tag included another release")
         return 1
     print("self-test passed")
     return 0
