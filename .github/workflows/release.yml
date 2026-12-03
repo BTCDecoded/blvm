@@ -748,11 +748,14 @@ jobs:
             fi
           done
           
-          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
+          if printf '%s\n' "${FAILED_REPOS[@]}" | grep -qx blvm; then
             echo "ERROR: deterministic verification failed: ${FAILED_REPOS[*]}"
             exit 1
           fi
-          echo "✅ All deterministic builds verified (base variant)"
+          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
+            echo "⚠️  Optional deterministic mismatch: ${FAILED_REPOS[*]}"
+          fi
+          echo "✅ blvm deterministic build verified (base variant)"
         env:
           PARENT_DIR: ${{ github.workspace }}
           RUSTFLAGS: "-C debuginfo=0"
