@@ -950,7 +950,7 @@ jobs:
           body_path: blvm/artifacts/RELEASE_NOTES.md
           files: blvm/artifacts/upload/*
           draft: false
-          prerelease: false
+          prerelease: ${{ contains(needs.determine-version.outputs.version_tag, '-rc.') || contains(needs.determine-version.outputs.version_tag, '-beta.') }}
         env:
           GITHUB_TOKEN: ${{ secrets.REPO_ACCESS_TOKEN }}
 
