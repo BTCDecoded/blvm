@@ -1,0 +1,43 @@
+# Pins for the 0.3.0-rc.1 binary.
+# version is the crates.io crate in Cargo.lock. git is that repo's main
+# when the published crate was cut. Later unpublished main commits are
+# not in the binary, so an unchanged crate keeps its previous git pin.
+project_version = "0.3.0-rc.1"
+differential_record_id = "pending"
+variants = ["blvm", "blvm-minimal"]
+
+[crates.blvm]
+version = "0.1.0"
+git = "2b0c6c9cbb2ca8f9f500aea947de35048144d13b"
+
+[crates.blvm-node]
+version = "0.1.116"
+git = "7d37705d738365527dd03059813cce72d5abca7f"
+
+[crates.blvm-consensus]
+version = "0.1.90"
+git = "fb10bd69b83bf89ddf3acf2b9e8d513bc055d504"
+
+[crates.blvm-protocol]
+version = "0.1.57"
+git = "bfe6dca21b1a4aecd28edae74cfc28eaf263b3fd"
+
+[crates.blvm-spec-lock]
+version = "0.1.83"
+git = "f0a90c0a0894287ef0d8d010ec57e8266ed023e1"
+
+[crates.blvm-primitives]
+version = "0.1.40"
+git = "6292e70abb7b5b4f947e5286a38c275b6bd1d2e7"
+
+[crates.blvm-secp256k1]
+version = "0.1.22"
+git = "a34656e937ad944a9f0c4163388016e498fe18ba"
+
+[crates.blvm-muhash]
+version = "0.1.13"
+git = "a1596c763a360815f2341551045adec494244b05"
+
+[crates.blvm-sdk]
+version = "0.1.30"
+git = "eeffaef778aff445cebf4ee6e5e995062b113fde"
