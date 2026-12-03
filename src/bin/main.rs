@@ -2154,6 +2154,7 @@ mod tests {
         ));
     }
 
+    #[test]
     fn minimal_hardened_file_does_not_seed_assume_valid() {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("node.toml");
@@ -2505,6 +2506,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "governance")]
     fn root_toml_string(toml: &str, key: &str) -> Option<String> {
         for line in toml.lines() {
             let trimmed = line.trim();
@@ -2523,6 +2525,7 @@ mod tests {
         None
     }
 
+    #[cfg(feature = "governance")]
     fn http_get(url: &str) -> Result<String, String> {
         let output = std::process::Command::new("curl")
             .args([
@@ -2546,6 +2549,7 @@ mod tests {
         String::from_utf8(output.stdout).map_err(|e| format!("GET {url} is not UTF-8: {e}"))
     }
 
+    #[cfg(feature = "governance")]
     fn http_head(url: &str) -> Result<(), String> {
         let output = std::process::Command::new("curl")
             .args([
