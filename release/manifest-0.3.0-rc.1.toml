@@ -3,7 +3,7 @@
 # when the published crate was cut. Later unpublished main commits are
 # not in the binary, so an unchanged crate keeps its previous git pin.
 project_version = "0.3.0-rc.1"
-differential_record_id = "pending"
+differential_record_id = "f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d"
 variants = ["blvm", "blvm-minimal"]
 
 [crates.blvm]
