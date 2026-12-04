@@ -314,7 +314,6 @@ jobs:
           fi
         env:
           PARENT_DIR: ${{ github.workspace }}
-          CARGO_INCREMENTAL: "1"
           RUSTFLAGS: "-C debuginfo=0"  # Reduce debug info for faster builds
       
       - name: Build experimental variant (Windows cross-compile)
@@ -359,7 +358,6 @@ jobs:
           fi
         env:
           PARENT_DIR: ${{ github.workspace }}
-          CARGO_INCREMENTAL: "1"
           RUSTFLAGS: "-C debuginfo=0"  # Reduce debug info for faster builds
       
       - name: Verify deterministic builds (Linux base variant)
@@ -387,7 +385,8 @@ jobs:
               # Clean and rebuild with same flags as first build
               # Use the same feature flags as build.sh uses for base variant
               cargo clean
-              export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-1}"
+              # sccache refuses CARGO_INCREMENTAL=1. The toolchain step pins 0.
+              export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
               
               # Determine features based on repo (matching build.sh logic)
               if [ "$repo" = "blvm" ] || [ "$repo" = "blvm-consensus" ] || [ "$repo" = "blvm-protocol" ] || [ "$repo" = "blvm-node" ]; then

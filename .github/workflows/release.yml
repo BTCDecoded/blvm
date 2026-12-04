@@ -650,7 +650,6 @@ jobs:
           fi
         env:
           PARENT_DIR: ${{ github.workspace }}
-          CARGO_INCREMENTAL: "1"
           RUSTFLAGS: "-C debuginfo=0"
       
       - name: Build experimental variant (Windows cross-compile) - Optimized (using published crates)
@@ -697,7 +696,6 @@ jobs:
           fi
         env:
           PARENT_DIR: ${{ github.workspace }}
-          CARGO_INCREMENTAL: "1"
           RUSTFLAGS: "-C debuginfo=0"
       
       - name: Verify deterministic builds (Linux base variant)
@@ -717,7 +715,8 @@ jobs:
               cd "${PARENT_DIR}/${repo}"
               
               cargo clean
-              export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-1}"
+              # sccache refuses CARGO_INCREMENTAL=1. The toolchain step pins 0.
+              export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
               
               if [ "$repo" = "blvm" ] || [ "$repo" = "blvm-consensus" ] || [ "$repo" = "blvm-protocol" ] || [ "$repo" = "blvm-node" ]; then
                 BUILD_CMD="cargo build --release --locked --features production"
