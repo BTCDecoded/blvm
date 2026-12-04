@@ -4,19 +4,63 @@ Each section is the commits since the previous tag, the linked crate versions fr
 
 ## [Unreleased]
 
-Previous tag: v0.3.0-beta.9
-DIFFERENTIAL_RECORD_ID: pending
+Previous tag: v0.3.0-rc.1
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
 ### Linked crates
 
 Versions read from `Cargo.lock` at this revision.
 
-- `blvm-node` 0.1.107
-- `blvm-consensus` 0.1.88
-- `blvm-protocol` 0.1.56
-- `blvm-sdk` 0.1.28
+- `blvm-node` 0.1.116
+- `blvm-consensus` 0.1.90
+- `blvm-protocol` 0.1.57
+- `blvm-sdk` 0.1.30
 - `blvm-primitives` 0.1.40
-- `blvm-secp256k1` 0.1.20
+- `blvm-secp256k1` 0.1.22
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- None in this range.
+
+### Fixes
+
+- None in this range.
+
+### Internal
+
+- None in this range.
+
+## [0.3.0-rc.1] - 2026-12-03
+
+Previous tag: v0.3.0-beta.9
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.1.116
+- `blvm-consensus` 0.1.90
+- `blvm-protocol` 0.1.57
+- `blvm-sdk` 0.1.30
+- `blvm-primitives` 0.1.40
+- `blvm-secp256k1` 0.1.22
 
 ### Checksums
 
@@ -46,12 +90,24 @@ Versions read from `Cargo.lock` at this revision.
 - fix(blvm): stay on node features that crates.io already publishes ([319182af83dd](https://github.com/BTCDecoded/blvm/commit/319182af83dd007b8a786cf94e2e710cb9608b8b))
 - fix(blvm): turn on Bitcoin Core import in the default build ([0ba511a1fb54](https://github.com/BTCDecoded/blvm/commit/0ba511a1fb5430d383202bd1eb997e2abad3bd2f))
 - fix(blvm): allow the intentional default-feature break in semver-checks ([3f835c791527](https://github.com/BTCDecoded/blvm/commit/3f835c79152740c0c97c347237179f4fcbe9aa5e))
+- fix(cli): read the RPC cookie for status, peers, sync, and chain ([38491e0e0928](https://github.com/BTCDecoded/blvm/commit/38491e0e09282d34f511422a5f3e2708b5ee1a66))
+- fix(release): build the GHCR image from the release manifest ([613f877e5649](https://github.com/BTCDecoded/blvm/commit/613f877e56498714a331b097dc4323f70834c3a9))
+- fix(release): write release notes from the commits in that release ([53dcd7706097](https://github.com/BTCDecoded/blvm/commit/53dcd77060978af6838ec5caa532b43d5cd1d8f0))
+- fix(blvm): bump curve25519-dalek to 5.1.0 ([d04e2c2f8cb8](https://github.com/BTCDecoded/blvm/commit/d04e2c2f8cb8e74fd613742f2305aee1a073feb2))
+- fix(blvm): bump rustix to 1.1.6 ([04d5dcb6306d](https://github.com/BTCDecoded/blvm/commit/04d5dcb6306d50f6379db2e46a30801f33b591c2))
+- fix(release): use Unreleased notes when the tag does not exist yet ([bc10fa2d54db](https://github.com/BTCDecoded/blvm/commit/bc10fa2d54db3e60b14184ca283234fa58c9ed48))
 
 ### Internal
 
 - docs: record the 0.3.0-beta.9 release notes ([baeac633346a](https://github.com/BTCDecoded/blvm/commit/baeac633346ad9ff55b80ab7b8a55ebe0157d18c))
 - chore(blvm): lock the release candidate to the current crates ([b43e51807106](https://github.com/BTCDecoded/blvm/commit/b43e518071060c379a5bd15eebde921f53d15d29))
 - Mainnet IBD example: restore incremental_prune_during_ibd = true ([de0bf73b7fd8](https://github.com/BTCDecoded/blvm/commit/de0bf73b7fd87fb0522786002eda69600984cd2d))
+- test(blvm): compile the config tests without dead helpers ([af181264930a](https://github.com/BTCDecoded/blvm/commit/af181264930a50b542b73cf37852b861b1da65c8))
+- chore(blvm): lock the 0.3.0-rc.1 crate set ([2b0c6c9cbb2c](https://github.com/BTCDecoded/blvm/commit/2b0c6c9cbb2ca8f9f500aea947de35048144d13b))
+- docs(blvm): pin the 0.3.0-rc.1 release manifest ([973dbd6a89b3](https://github.com/BTCDecoded/blvm/commit/973dbd6a89b3eff89f7ff022b2ee7072f50b44e8))
+- ci(blvm): publish the full install set on pre-releases ([2c551e53eafc](https://github.com/BTCDecoded/blvm/commit/2c551e53eafc98b3de138921c763509154632c84))
+- ci(blvm): keep the release going when only the SDK rebuild differs ([ecdfd6788edd](https://github.com/BTCDecoded/blvm/commit/ecdfd6788edde83ca727f904044dfe3716250eda))
+- ci(blvm): do not drop install packages when the extra test suite fails ([74670fffb502](https://github.com/BTCDecoded/blvm/commit/74670fffb5020c990c959969d5b6b7fe4941b796))
 
 ## [0.3.0-beta.9] - 2026-11-24
 

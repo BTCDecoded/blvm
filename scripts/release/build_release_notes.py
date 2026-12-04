@@ -331,12 +331,39 @@ def tag_date(repo: Path, rev: str) -> str:
     return git(repo, "log", "-1", "--format=%cs", rev).strip()
 
 
-def differential_at(repo: Path, rev: str) -> str:
-    text = show_file(repo, rev, "docs/release/DIFFERENTIAL_RECORD_ID")
-    if not text:
-        return "pending"
+RECORD_PATH = "docs/release/DIFFERENTIAL_RECORD_ID"
+
+
+def differential_id(text: str | None) -> str | None:
+    if not text or not text.strip():
+        return None
     token = text.strip().split()
-    return token[0] if token else "pending"
+    return token[0] if token else None
+
+
+def first_differential_id(*texts: str | None) -> str:
+    for text in texts:
+        found = differential_id(text)
+        if found:
+            return found
+    return "pending"
+
+
+def differential_at(repo: Path, rev: str) -> str:
+    """The differential that still applies.
+
+    A tag cut before ``docs/release/DIFFERENTIAL_RECORD_ID`` existed does not
+    contain the file. Published sections are kept, so the HEAD copy fills only
+    a section that has not been written yet. The working tree is last so a
+    local accumulate sees the file before it is committed.
+    """
+    at_rev = show_file(repo, rev, RECORD_PATH)
+    at_head = None if rev == "HEAD" else show_file(repo, "HEAD", RECORD_PATH)
+    on_disk = None
+    path = repo / RECORD_PATH
+    if path.is_file():
+        on_disk = path.read_text()
+    return first_differential_id(at_rev, at_head, on_disk)
 
 
 def accumulate(repo: Path) -> str:
@@ -500,6 +527,21 @@ def self_test() -> int:
         return 1
     if "kept" in pending or "0.2.0-beta.1" in pending:
         print("an unpublished tag included another release")
+        return 1
+    if differential_id(None) is not None or differential_id(" \n") is not None:
+        print("an empty differential record produced an id")
+        return 1
+    if differential_id("f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d\n") != "f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d":
+        print("the differential id was not the first token")
+        return 1
+    if first_differential_id(None, "at-head extra", "on-disk") != "at-head":
+        print("a missing tag record did not use the later id")
+        return 1
+    if first_differential_id("at-tag", "at-head") != "at-tag":
+        print("a record stored on the tag was replaced")
+        return 1
+    if first_differential_id(None, None) != "pending":
+        print("a missing differential record was not pending")
         return 1
     print("self-test passed")
     return 0
