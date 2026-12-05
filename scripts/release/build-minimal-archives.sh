@@ -49,16 +49,16 @@ fi
 pack "$linux_bin" linux-x86_64
 
 echo "=== minimal linux-aarch64 ==="
-if ! command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
-  echo "aarch64-linux-gnu-gcc is required" >&2
-  exit 1
-fi
 rustup target add aarch64-unknown-linux-gnu
-export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
-export CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc
-export CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++
+# shellcheck source=../ci-aarch64-sysroot.sh
+source scripts/ci-aarch64-sysroot.sh
+blvm_prepare_aarch64_sysroot
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="${BLVM_AARCH64_CC}"
+export CC_aarch64_unknown_linux_gnu="${BLVM_AARCH64_CC}"
+export CXX_aarch64_unknown_linux_gnu="${BLVM_AARCH64_CXX}"
 export AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar
 export PKG_CONFIG_ALLOW_CROSS=1
+export PKG_CONFIG_SYSROOT_DIR="${BLVM_AARCH64_SYSROOT}"
 cargo build --release --locked --target aarch64-unknown-linux-gnu \
   --no-default-features --features minimal
 arm_bin="${CARGO_TARGET_DIR}/aarch64-unknown-linux-gnu/release/blvm"
@@ -66,6 +66,7 @@ if readelf -d "$arm_bin" | grep -q 'libcudart'; then
   echo "minimal aarch64 binary needs libcudart" >&2
   exit 1
 fi
+blvm_aarch64_require_glibc_231 "$arm_bin"
 pack "$arm_bin" linux-aarch64
 
 echo "=== minimal windows-x86_64 ==="
