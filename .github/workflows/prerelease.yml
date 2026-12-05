@@ -31,9 +31,9 @@ permissions:
 jobs:
   prerelease:
     name: Create Prerelease ${{ inputs.version_tag }}
-    env:
-      # Use release-fast for prerelease (branches, nightly) — faster CI, main uses full release
-      BLVM_FAST_BUILD: 1
+    # release-fast exists only in the blvm crate. build.sh applies one profile to
+    # every sibling, and sdk/node/consensus do not define it. The candidate uses
+    # the release profile.
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 120
     steps:
