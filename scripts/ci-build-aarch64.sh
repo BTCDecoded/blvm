@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Cross-compile blvm for aarch64-unknown-linux-gnu (Raspberry Pi 4/5, 64-bit OS).
-# Uses Linux release features (common + nix/libc); same parity target as x86_64 native.
-# OpenSSL: Cargo.toml enables vendored openssl for linux/aarch64 (iroh native-tls).
+# Links glibc 2.31 so Bookworm (2.36) and Ubuntu 22.04 (2.35) can load it.
+# jemalloc is built for 16 KiB pages so a Pi 5 16 KiB kernel and a Pi 4 4 KiB
+# kernel both start. OpenSSL stays vendored (iroh native-tls).
 #
 # Usage: ci-build-aarch64.sh <CARGO_TARGET_DIR> <VERSION>
 # Writes ./blvm-${VERSION}-linux-aarch64 in the current directory (blvm repo root).
@@ -10,35 +11,41 @@ set -euo pipefail
 CARGO_TARGET_DIR="${1:?CARGO_TARGET_DIR required}"
 VERSION="${2:?VERSION required}"
 
-if ! command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
-  echo "ERROR: aarch64-linux-gnu-gcc not found (install gcc-aarch64-linux-gnu or aarch64-linux-gnu-gcc)" >&2
-  exit 1
-fi
-
 rustup target add aarch64-unknown-linux-gnu >/dev/null 2>&1 || true
 
 unset CC CXX CPP AR || true
 # Cross builds already skip nvcc (host != target). Keep the flag so a host
 # toolchain cannot relink libcudart into the published ELF.
 export BLVM_SECP256K1_NO_GPU=1
-SYSROOT="$(rustc --print sysroot)"
-export RUSTFLAGS="--remap-path-prefix=${HOME}=/build --remap-path-prefix=${SYSROOT}=/rustlib --remap-path-prefix=${GITHUB_WORKSPACE:-/src}=/src"
+RUST_SYSROOT="$(rustc --print sysroot)"
+export RUSTFLAGS="--remap-path-prefix=${HOME}=/build --remap-path-prefix=${RUST_SYSROOT}=/rustlib --remap-path-prefix=${GITHUB_WORKSPACE:-/src}=/src"
 export CARGO_TARGET_DIR
-export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
-export CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc
-export CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++
-export AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar
-export PKG_CONFIG_ALLOW_CROSS=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=ci-aarch64-sysroot.sh
+source "${SCRIPT_DIR}/ci-aarch64-sysroot.sh"
+blvm_prepare_aarch64_sysroot
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="${BLVM_AARCH64_CC}"
+export CC_aarch64_unknown_linux_gnu="${BLVM_AARCH64_CC}"
+export CXX_aarch64_unknown_linux_gnu="${BLVM_AARCH64_CXX}"
+export AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar
+export PKG_CONFIG_ALLOW_CROSS=1
+export PKG_CONFIG_SYSROOT_DIR="${BLVM_AARCH64_SYSROOT}"
+# 16 KiB. jemalloc aborts when the kernel page is larger than this, and a
+# 16 KiB build still starts on a 4 KiB kernel.
+export JEMALLOC_SYS_WITH_LG_PAGE=14
+
 # shellcheck source=ci-portable-cross-features.sh
 source "${SCRIPT_DIR}/ci-portable-cross-features.sh"
+# The shared Linux feature list leaves jemalloc off. The aarch64 asset needs
+# it, at the page size above, so Pi 5's 16 KiB kernel can start.
+AARCH64_FEATURES="${BLVM_LINUX_RELEASE_FEATURES},blvm-node/jemalloc"
 
-echo "=== aarch64 cross-compile (Raspberry Pi 64-bit; Linux release feature set) ==="
+echo "=== aarch64 cross-compile (glibc 2.31, jemalloc 16 KiB pages) ==="
 cargo build --release --locked \
   --target aarch64-unknown-linux-gnu \
   --no-default-features \
-  --features "${BLVM_LINUX_RELEASE_FEATURES}"
+  --features "${AARCH64_FEATURES}"
 
 BIN="${CARGO_TARGET_DIR}/aarch64-unknown-linux-gnu/release/blvm"
 if [[ ! -f "$BIN" ]]; then
@@ -57,5 +64,6 @@ if strings "$OUT" | grep -q '/var/lib/github-runner'; then
   echo "ERROR: ${OUT} still names the runner home" >&2
   exit 1
 fi
+blvm_aarch64_require_glibc_231 "$OUT"
 echo "✅ aarch64 binary: $(file "$OUT")"
 echo "✅ $(ls -lh "$OUT")"
