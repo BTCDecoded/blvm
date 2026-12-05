@@ -44,6 +44,10 @@ permissions:
   contents: write
   actions: read
 
+env:
+  # sccache exits when this is 1. The runner wraps rustc with sccache.
+  CARGO_INCREMENTAL: "0"
+
 jobs:
   determine-version:
     name: Determine Release Version
@@ -380,9 +384,13 @@ jobs:
             }
           elif command -v pacman &> /dev/null; then
             pacman -Qq mingw-w64-gcc mingw-w64-binutils mingw-w64-headers mingw-w64-winpthreads >/dev/null 2>&1 || \
-              sudo pacman -S --noconfirm --needed mingw-w64-toolchain || true
+              sudo pacman -S --noconfirm --needed mingw-w64-toolchain
           fi
           
+          if ! command -v x86_64-w64-mingw32-dlltool >/dev/null 2>&1; then
+            echo "ERROR: x86_64-w64-mingw32-dlltool is required to compile windows-sys" >&2
+            exit 1
+          fi
           if command -v x86_64-w64-mingw32-gcc &> /dev/null || [ -f /usr/bin/x86_64-w64-mingw32-gcc ]; then
             MINGW_GCC=$(command -v x86_64-w64-mingw32-gcc 2>/dev/null || echo "/usr/bin/x86_64-w64-mingw32-gcc")
             if [ -x "$MINGW_GCC" ]; then
@@ -715,8 +723,8 @@ jobs:
               cd "${PARENT_DIR}/${repo}"
               
               cargo clean
-              # sccache refuses CARGO_INCREMENTAL=1. The toolchain step pins 0.
-              export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
+              # sccache refuses CARGO_INCREMENTAL=1, including a value inherited from the runner.
+              export CARGO_INCREMENTAL=0
               
               if [ "$repo" = "blvm" ] || [ "$repo" = "blvm-consensus" ] || [ "$repo" = "blvm-protocol" ] || [ "$repo" = "blvm-node" ]; then
                 BUILD_CMD="cargo build --release --locked --features production"
