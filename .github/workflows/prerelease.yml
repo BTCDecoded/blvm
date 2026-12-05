@@ -142,6 +142,35 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.REPO_ACCESS_TOKEN }}
           PARENT_DIR: ${{ github.workspace }}
+
+      - name: Drop path patches so the candidate links crates.io
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          for cargo in sorted(root.glob("*/Cargo.toml")):
+              lines = cargo.read_text().splitlines(keepends=True)
+              out = []
+              skipping = False
+              changed = False
+              for line in lines:
+                  if line.startswith("[patch.crates-io]"):
+                      skipping = True
+                      changed = True
+                      continue
+                  if skipping:
+                      if line.startswith("[") and not line.startswith("[patch."):
+                          skipping = False
+                      else:
+                          continue
+                  out.append(line)
+              if changed:
+                  cargo.write_text("".join(out))
+                  print(f"stripped {cargo}")
+          PY
+        env:
+          PARENT_DIR: ${{ github.workspace }}
       
       - uses: Swatinem/rust-cache@v2
         with:
