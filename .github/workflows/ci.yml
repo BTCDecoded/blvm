@@ -830,15 +830,11 @@ jobs:
       - name: Build Linux x86_64 static musl binary
         id: build_musl_x86_64
         continue-on-error: true
-        env:
-          CARGO_BUILD_JOBS: 8
         run: bash scripts/ci-build-musl.sh /tmp/gh-blvm-release-build/${{ github.run_id }}/target-musl "${{ steps.version.outputs.version }}" x86_64
 
       - name: Build Linux aarch64 static musl binary
         id: build_musl_aarch64
         continue-on-error: true
-        env:
-          CARGO_BUILD_JOBS: 8
         run: bash scripts/ci-build-musl.sh /tmp/gh-blvm-release-build/${{ github.run_id }}/target-musl "${{ steps.version.outputs.version }}" aarch64
 
       # Linux .tar.gz + Windows .zip (base), SHA256SUMS-blvm-*, RELEASE_NOTES.md,
