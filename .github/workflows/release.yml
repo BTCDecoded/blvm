@@ -148,7 +148,9 @@ jobs:
   release:
     name: Create Release ${{ needs.determine-version.outputs.version_tag }}
     needs: determine-version
-    runs-on: [self-hosted, Linux, X64, builds]
+    # thoth-builds has the builds label and no MinGW, nvcc, or passwordless sudo.
+    # The gpu label is the two Zeus hosts, which have both.
+    runs-on: [self-hosted, Linux, X64, gpu]
 
     timeout-minutes: 240
     steps:
