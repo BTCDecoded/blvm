@@ -12,6 +12,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "adler2"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+
+[[package]]
 name = "aead"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -398,9 +404,9 @@ dependencies = [
 
 [[package]]
 name = "blvm-consensus"
-version = "0.1.90"
+version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "53fb1583ccdcab8c5d9e64590d92e9258500361f14d042d0993ecc3a723c3a0c"
+checksum = "4bf08678c3c916612ae226884e4d6af7e112fa0f7fdb051e146f2cf4bc29ca26"
 dependencies = [
  "bitcoin_hashes",
  "blvm-primitives",
@@ -431,9 +437,9 @@ dependencies = [
 
 [[package]]
 name = "blvm-node"
-version = "0.1.117"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b63b795b4eec4d4c5d25fd8f9577b1310b1ec1bf87f163fb9a07eb89b5f632c7"
+checksum = "32e5d4571f01dbf014c5df18a230677e753eb9ba753f90c28b8e34a39cf9c6de"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -497,9 +503,9 @@ dependencies = [
 
 [[package]]
 name = "blvm-primitives"
-version = "0.1.40"
+version = "0.1.41"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b53af2327905b7149c40f6f8781c8beeedde62428714a45ec01d8acdd763d812"
+checksum = "707945cedaf2746cac915ab133ca2cc4d5b7684977645880a740072e9bf984a0"
 dependencies = [
  "bitcoin_hashes",
  "ripemd",
@@ -513,15 +519,16 @@ dependencies = [
 
 [[package]]
 name = "blvm-protocol"
-version = "0.1.57"
+version = "0.1.59"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c2afbba304a0899a34da12dbe5d701fc4739c7e7d52e0300fe6dbc3ca3fdd61"
+checksum = "8154da6a212a5e3b5631d72ee432c0f752d0e75b16b640082ecbcd1ccd8f9ae5"
 dependencies = [
  "anyhow",
  "bech32",
  "bincode",
  "blvm-consensus",
  "blvm-secp256k1",
+ "futures",
  "hex",
  "lru",
  "rand 0.8.6",
@@ -534,14 +541,15 @@ dependencies = [
  "smallvec",
  "sparse-merkle-tree",
  "thiserror 1.0.69",
+ "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "blvm-sdk"
-version = "0.1.31"
+version = "0.1.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe2e7f6dd7fdada3b5f6578d91971f1bd2477c41d043ec9262ca5131b0aac593"
+checksum = "23df145720913db80dc28d5fb0264a4a99077984701416a3a179ecaa88326c59"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -571,9 +579,9 @@ dependencies = [
 
 [[package]]
 name = "blvm-sdk-macros"
-version = "0.1.31"
+version = "0.1.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a03fc6078fb0207dfcc3e4d8342db58092a43b0594b9e8cb5651587cecc3eca"
+checksum = "f073d5d54b332b659bcc97bc2b31ee6b06e8a71bb2510147a43816883c9379ad"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -582,14 +590,15 @@ dependencies = [
 
 [[package]]
 name = "blvm-secp256k1"
-version = "0.1.22"
+version = "0.1.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4747c8fee5fb0d8e6be6ba771e995a1ceacfdeb4a69dc388dbff60d9319c52bd"
+checksum = "818ba73763cf096a268ee1ac38a44913b1d47b2cfa25441b1230b31b33e2e5fc"
 dependencies = [
  "cc",
  "crossbeam-channel",
  "getrandom 0.2.17",
  "libloading",
+ "miniz_oxide",
  "sha2 0.10.9",
  "subtle",
  "zeroize",
@@ -1462,7 +1471,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2852,6 +2861,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
+name = "miniz_oxide"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
+dependencies = [
+ "adler2",
+]
+
+[[package]]
 name = "mio"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3263,7 +3281,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3901,7 +3919,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4255,7 +4273,7 @@ dependencies = [
  "errno 0.3.14",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4314,7 +4332,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4475,14 +4493,15 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.133"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c7fceb2473b9166b2294ef05efcb65a3db80803f0b03ef86a5fc88a2b85ee377"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
- "ryu",
  "serde",
+ "serde_core",
+ "zmij",
 ]
 
 [[package]]
@@ -4592,7 +4611,7 @@ version = "1.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b"
 dependencies = [
- "errno 0.3.14",
+ "errno 0.2.8",
  "libc",
 ]
 
@@ -4870,7 +4889,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5804,7 +5823,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]
@@ -6448,6 +6467,12 @@ dependencies = [
  "quote",
  "syn 3.0.6",
 ]
+
+[[package]]
+name = "zmij"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zstd"

@@ -47,6 +47,8 @@ env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: '1'
   CARGO_INCREMENTAL: '0'
+  # librocksdb-sys reads NUM_JOBS. Unset, one cc1plus starts per core.
+  NUM_JOBS: ${{ vars.BLVM_CARGO_BUILD_JOBS || '4' }}
   BLVM_BUILD_TARGET: /tmp/gh-blvm-build/${{ github.run_id }}/target
 
 jobs:
