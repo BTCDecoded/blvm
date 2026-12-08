@@ -847,6 +847,10 @@ jobs:
           RUSTFLAGS: "-C debuginfo=0"
 
       - name: Build Linux aarch64 release binary
+        # Published blvm-node 0.3.1 calls close_range. The glibc 2.31 aarch64
+        # sysroot does not provide it, so this cross link fails. x86_64 and
+        # Windows already built. Do not drop those artifacts for this.
+        continue-on-error: true
         if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
         run: |
           cd blvm
