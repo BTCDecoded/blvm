@@ -47,6 +47,10 @@ permissions:
 env:
   # sccache exits when this is 1. The runner wraps rustc with sccache.
   CARGO_INCREMENTAL: "0"
+  # Node 0.3.1 requires rustc 1.91. An uncapped --release on this 32-core host
+  # was SIGKILLed (exit 137). librocksdb-sys reads NUM_JOBS.
+  CARGO_BUILD_JOBS: ${{ vars.BLVM_CARGO_BUILD_JOBS || '2' }}
+  NUM_JOBS: ${{ vars.BLVM_CARGO_BUILD_JOBS || '4' }}
 
 jobs:
   determine-version:
@@ -200,7 +204,7 @@ jobs:
       - name: Setup Rust toolchain
         uses: BTCDecoded/rust-ci/install-rust-toolchain@main
         with:
-          toolchain: 1.88.0
+          toolchain: 1.91.0
           components: rustfmt clippy
 
       - name: Check for performance tools and configure environment
