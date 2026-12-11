@@ -4,19 +4,19 @@ Each section is the commits since the previous tag, the linked crate versions fr
 
 ## [Unreleased]
 
-Previous tag: v0.3.0-rc.1
+Previous tag: v0.3.0-rc.2
 DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
 ### Linked crates
 
 Versions read from `Cargo.lock` at this revision.
 
-- `blvm-node` 0.1.116
-- `blvm-consensus` 0.1.90
-- `blvm-protocol` 0.1.57
-- `blvm-sdk` 0.1.30
-- `blvm-primitives` 0.1.40
-- `blvm-secp256k1` 0.1.22
+- `blvm-node` 0.3.2
+- `blvm-consensus` 0.1.92
+- `blvm-protocol` 0.1.59
+- `blvm-sdk` 0.1.32
+- `blvm-primitives` 0.1.41
+- `blvm-secp256k1` 0.1.25
 
 ### Checksums
 
@@ -45,6 +45,59 @@ Versions read from `Cargo.lock` at this revision.
 ### Internal
 
 - None in this range.
+
+## [0.3.0-rc.2] - 2026-12-08
+
+Previous tag: v0.3.0-rc.1
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.3.2
+- `blvm-consensus` 0.1.92
+- `blvm-protocol` 0.1.59
+- `blvm-sdk` 0.1.32
+- `blvm-primitives` 0.1.41
+- `blvm-secp256k1` 0.1.25
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- None in this range.
+
+### Fixes
+
+- None in this range.
+
+### Internal
+
+- docs(release): cite the differential that still applies ([8731b5ca0064](https://github.com/BTCDecoded/blvm/commit/8731b5ca00649be55d5ea1458a58dffafe1e965b))
+- ci(release): keep incremental off when sccache wraps rustc ([01c73464a2ab](https://github.com/BTCDecoded/blvm/commit/01c73464a2ab49779ab79380178ef03fa2958240))
+- ci(release): link aarch64 against glibc 2.31 and 16 KiB pages ([3394e3a9fbc9](https://github.com/BTCDecoded/blvm/commit/3394e3a9fbc9b458651b6a0c328647e28008e6ae))
+- ci(release): require dlltool and lock the patched sdk ([a77049558b25](https://github.com/BTCDecoded/blvm/commit/a77049558b2577b551392c957d3041bc319495c9))
+- ci: build prerelease candidates from crates.io ([fc7ed3916d74](https://github.com/BTCDecoded/blvm/commit/fc7ed3916d74a1a393629438c02f7ba03b791a8f))
+- ci: build the prerelease with the release profile ([604d4b78941b](https://github.com/BTCDecoded/blvm/commit/604d4b78941b2f57639fa848d6ebe34a90a12f4d))
+- build: keep sibling crates on the 0.1 line ([64bc65aab00b](https://github.com/BTCDecoded/blvm/commit/64bc65aab00bfa443a89d9b4bf3be31f2e5580cc))
+- build: lock the binary to published node 0.3.1 ([7c8588c0122d](https://github.com/BTCDecoded/blvm/commit/7c8588c0122d6798181b50c76301587b13b651e1))
+- ci: run the official release on a Zeus GPU host ([0fb84a6c5726](https://github.com/BTCDecoded/blvm/commit/0fb84a6c5726778a4961d650cea387b88dda3427))
+- build: lock the binary to published node 0.3.2 ([b6ba371ab6ac](https://github.com/BTCDecoded/blvm/commit/b6ba371ab6ac0a7d6134c9db2e2f02ddc1316ccd))
 
 ## [0.3.0-rc.1] - 2026-12-03
 
