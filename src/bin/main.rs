@@ -612,9 +612,10 @@ async fn main() -> Result<()> {
 
             loop {
                 if shutdown_initiated {
-                    // Signal received: give the node up to 30 s to drain (IBD watermark flush
-                    // when active, otherwise run-loop exit + storage flush).
-                    match tokio::time::timeout(Duration::from_secs(30), &mut node_fut).await {
+                    // Signal received: give the node enough time to drain (IBD watermark / LMDB
+                    // flush when active, otherwise run-loop exit + storage flush).
+                    let shutdown_timeout = shutdown_timeout_duration();
+                    match tokio::time::timeout(shutdown_timeout, &mut node_fut).await {
                         Ok(Ok(())) => {}
                         Ok(Err(e)) => {
                             // IBD_STOP_REQUESTED causes the validation loop to exit before
@@ -629,11 +630,15 @@ async fn main() -> Result<()> {
                                 info!("Node exited cleanly after shutdown signal");
                             } else {
                                 error!("Node error after shutdown: {}", e);
+                                return Err(e);
                             }
                         }
                         Err(_elapsed) => {
-                            warn!("Graceful shutdown timed out after 30 s — forcing exit");
-                            std::process::exit(0);
+                            error!(
+                                "Graceful shutdown timed out after {} s — forcing non-zero exit",
+                                shutdown_timeout.as_secs()
+                            );
+                            std::process::exit(1);
                         }
                     }
                     break;
@@ -2575,4 +2580,44 @@ mod tests {
             ))
         }
     }
+
+    #[test]
+    fn shutdown_timeout_defaults_to_300s_and_parses_env_override() {
+        assert_eq!(
+            super::shutdown_timeout_from_env(None),
+            std::time::Duration::from_secs(300)
+        );
+        assert_eq!(
+            super::shutdown_timeout_from_env(Some("120")),
+            std::time::Duration::from_secs(120)
+        );
+        assert_eq!(
+            super::shutdown_timeout_from_env(Some(" 45 ")),
+            std::time::Duration::from_secs(45)
+        );
+        assert_eq!(
+            super::shutdown_timeout_from_env(Some("0")),
+            std::time::Duration::from_secs(300)
+        );
+        assert_eq!(
+            super::shutdown_timeout_from_env(Some("not-a-number")),
+            std::time::Duration::from_secs(300)
+        );
+    }
+}
+
+/// Default graceful shutdown drain budget (seconds) before forced non-zero exit.
+/// Large enough for an active IBD watermark/LMDB flush to complete cleanly.
+const DEFAULT_SHUTDOWN_TIMEOUT_SECS: u64 = 300;
+
+fn shutdown_timeout_from_env(raw: Option<&str>) -> Duration {
+    let secs = raw
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .filter(|&s| s > 0)
+        .unwrap_or(DEFAULT_SHUTDOWN_TIMEOUT_SECS);
+    Duration::from_secs(secs)
+}
+
+fn shutdown_timeout_duration() -> Duration {
+    shutdown_timeout_from_env(std::env::var("BLVM_SHUTDOWN_TIMEOUT_SECS").ok().as_deref())
 }
