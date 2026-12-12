@@ -11,8 +11,8 @@
 # Usage: spec-lock-evidence.sh <BLVM_SPEC_DIR> <OUT_DIR>   (run from the blvm repo root)
 #
 # Env (optional):
-#   SPEC_LOCK_VERSION        cargo-spec-lock version to install (default 0.1.45, the
-#                            verifier blvm-consensus pins for its release gate)
+#   SPEC_LOCK_VERSION        cargo-spec-lock version to install (default 0.1.84, the
+#                            published verifier matching blvm-consensus)
 #   SPEC_LOCK_Z3_TIMEOUT_SECS per-obligation Z3 timeout (default 120)
 #
 # Exit: non-zero if the crate checksum does not match or `verify` fails.
@@ -21,7 +21,7 @@ set -euo pipefail
 
 SPEC_DIR="${1:?BLVM_SPEC_DIR required}"
 OUT_DIR="${2:?OUT_DIR required}"
-SPEC_LOCK_VERSION="${SPEC_LOCK_VERSION:-0.1.45}"
+SPEC_LOCK_VERSION="${SPEC_LOCK_VERSION:-0.1.84}"
 export SPEC_LOCK_Z3_TIMEOUT_SECS="${SPEC_LOCK_Z3_TIMEOUT_SECS:-120}"
 
 command -v jq >/dev/null 2>&1 || { echo "❌ jq required" >&2; exit 1; }
