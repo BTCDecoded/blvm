@@ -21,9 +21,12 @@ Always verify the checksum file shipped with the artifact you downloaded (`check
 | `.pkg.tar.gz` (Arch) | yes, with the unit | yes, with the unit | — |
 | `.tar.gz` archive | yes | yes | — |
 | Standalone binary | yes | yes | — |
+| Static binary (musl, any Linux incl. NixOS/Alpine) | yes | yes | — |
 | Portable `.exe` / `.zip` | — | — | yes |
 
 The Linux `.deb`, `.rpm`, and Arch packages install a systemd unit and do not enable it. The tarball, the standalone binary, and the Windows zip do not include a unit. [Service manager](https://docs.btcdecoded.org/blvm/node/operations.html#service-manager).
+
+**Verify a release** beyond checksums (Sigstore provenance, the attestation and spec-lock report, maintainer signatures): `scripts/verify-release.sh --tag <tag>`. See [`docs/RELEASE_ATTESTATION.md`](docs/RELEASE_ATTESTATION.md).
 
 **Docker (stable):** [`ghcr.io/btcdecoded/blvm`](https://github.com/BTCDecoded/blvm/pkgs/container/blvm) — tag matches the GitHub Release (see install page). The image runs as uid 61100 and keeps its data in `/var/lib/blvm`.
 
@@ -84,6 +87,8 @@ cargo build --release --locked
 Optional backends and experimental flags: explicit `--features` — [Installation — experimental variant](https://docs.btcdecoded.org/blvm/getting-started/installation.html#experimental-variant).
 
 `blvm-mainnet-ibd.toml.example` sets `database_backend = "heed3"`. The default release build above already includes that backend. RocksDB is a separate `--features rocksdb` build and is not what the example opens.
+
+**Nix:** `nix build` builds the heed3 package in this flake. On NixOS, import `nixosModules.default` ([`nix/module.nix`](nix/module.nix)) and set `services.blvm.enable = true`.
 
 ## Architecture
 

@@ -854,6 +854,26 @@ jobs:
           scripts/ci-build-aarch64.sh "${GITHUB_WORKSPACE}/blvm/target" "${{ needs.determine-version.outputs.version_number }}"
         env:
           RUSTFLAGS: "-C debuginfo=0"
+
+      # Static musl binaries are the maintainer rebuild target. A miss here
+      # does not replace the glibc aarch64 binary, which still aborts the release.
+      - name: Build Linux x86_64 static musl binary
+        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
+        continue-on-error: true
+        run: |
+          cd blvm
+          bash scripts/ci-build-musl.sh "${GITHUB_WORKSPACE}/blvm/target-musl" "${{ needs.determine-version.outputs.version_number }}" x86_64
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+
+      - name: Build Linux aarch64 static musl binary
+        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
+        continue-on-error: true
+        run: |
+          cd blvm
+          bash scripts/ci-build-musl.sh "${GITHUB_WORKSPACE}/blvm/target-musl" "${{ needs.determine-version.outputs.version_number }}" aarch64
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
       
       - name: Collect artifacts (base variant)
         run: |
@@ -950,6 +970,48 @@ jobs:
           PARENT_DIR: ${{ github.workspace }}
           GITHUB_TOKEN: ${{ secrets.REPO_ACCESS_TOKEN }}
       
+      - name: Spec-lock evidence for the linked consensus crate
+        working-directory: blvm
+        run: |
+          set -euo pipefail
+          rm -rf "${RUNNER_TEMP}/blvm-spec"
+          git clone --depth 1 https://github.com/BTCDecoded/blvm-spec.git "${RUNNER_TEMP}/blvm-spec"
+          if [ ! -f /usr/include/z3.h ]; then
+            if command -v pacman >/dev/null 2>&1; then
+              sudo pacman -Sy --noconfirm --needed z3
+            elif command -v apt-get >/dev/null 2>&1; then
+              bash scripts/apt-get-retry.sh update -qq
+              bash scripts/apt-get-retry.sh install -y -qq libz3-dev
+            fi
+          fi
+          bash scripts/spec-lock-evidence.sh "${RUNNER_TEMP}/blvm-spec" spec-evidence
+
+      - name: Release attestation and verification bundle
+        working-directory: blvm
+        env:
+          VERSION: ${{ needs.determine-version.outputs.version_number }}
+          VERSION_TAG: ${{ needs.determine-version.outputs.version_tag }}
+          ARTIFACTS_DIR: artifacts
+          EVIDENCE_DIR: spec-evidence
+          SOURCE_COMMIT: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          ver="${VERSION}"
+          for arch in x86_64 aarch64; do
+            src="blvm-${ver}-linux-${arch}-musl"
+            if [ -f "$src" ]; then
+              cp -f "$src" "artifacts/$src"
+              chmod +x "artifacts/$src"
+            fi
+          done
+          (
+            cd artifacts
+            sha256sum -- * | LC_ALL=C sort > ../checksums.sha256.tmp
+          )
+          mv checksums.sha256.tmp artifacts/checksums.sha256
+          bash scripts/release-attestation.sh
+
       - name: Stage one copy of each existing release file
         run: |
           set -euo pipefail
@@ -971,7 +1033,12 @@ jobs:
             blvm/artifacts/blvm-experimental_*.deb \
             blvm/artifacts/*.rpm \
             blvm/artifacts/blvm-*-x86_64.pkg.tar.gz \
-            blvm/artifacts/SHA256SUMS-linux-packages.txt
+            blvm/artifacts/SHA256SUMS-linux-packages.txt \
+            blvm/artifacts/*-linux-*-musl \
+            blvm/artifacts/checksums.sha256 \
+            "blvm/artifacts/blvm-${tag}-attestation.json" \
+            "blvm/artifacts/blvm-${tag}-build-config.json" \
+            "blvm/artifacts/blvm-${tag}-verification-bundle.tar.gz"
           do
             cp -n "$f" "$dest/$(basename "$f")"
           done
