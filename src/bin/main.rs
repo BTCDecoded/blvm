@@ -324,6 +324,20 @@ struct AdvancedConfig {
     /// Module max memory in bytes (default: 536870912 = 512MB)
     #[arg(long)]
     module_max_memory_bytes: Option<u64>,
+
+    /// Enable Hashcover (BIP 360 P2MR + OP_CHECKSHRINCS*) starting at this block height.
+    /// Disabled by default on all networks; Mainnet also requires --allow-mainnet-experimental.
+    #[arg(long, value_name = "HEIGHT")]
+    hashcover_activation_height: Option<u64>,
+
+    /// Explicit opt-in required to activate experimental soft forks (such as Hashcover) on Mainnet.
+    #[arg(long)]
+    allow_mainnet_experimental: bool,
+
+    /// Maximum standard tapscript witness data item size in bytes (80..=6000, default: 80).
+    /// Raise to 6000 on test networks to allow SHRINCS signature relay.
+    #[arg(long, value_name = "BYTES")]
+    max_standard_tapscript_stack_item_size: Option<usize>,
 }
 
 #[derive(Clone, Debug, ValueEnum)]
@@ -1438,6 +1452,26 @@ fn apply_cli_advanced_config(config: &mut NodeConfig, advanced: &AdvancedConfig)
             info!("Module max memory bytes set via CLI: {}", v);
             limits.default_max_memory_bytes = v;
         }
+    }
+
+    if advanced.hashcover_activation_height.is_some() || advanced.allow_mainnet_experimental {
+        let activations = config
+            .consensus_activations
+            .get_or_insert_with(blvm_node::config::ConsensusActivationsConfig::default);
+        if let Some(height) = advanced.hashcover_activation_height {
+            info!("Hashcover activation height set via CLI: {}", height);
+            activations.hashcover = Some(height);
+        }
+        if advanced.allow_mainnet_experimental {
+            activations.allow_mainnet_experimental = true;
+        }
+    }
+    if let Some(max_bytes) = advanced.max_standard_tapscript_stack_item_size {
+        info!(
+            "Max standard tapscript stack item size set via CLI: {}",
+            max_bytes
+        );
+        config.max_standard_tapscript_stack_item_size = Some(max_bytes);
     }
 }
 
@@ -2603,6 +2637,58 @@ mod tests {
             super::shutdown_timeout_from_env(Some("not-a-number")),
             std::time::Duration::from_secs(300)
         );
+    }
+
+    #[test]
+    fn cli_hashcover_flags_enforce_mainnet_guardrail_and_tapscript_bounds() {
+        let dir = tempfile::tempdir().unwrap();
+        let cfg_path = dir.path().join("blvm.toml");
+        std::fs::write(&cfg_path, "").unwrap();
+
+        // Mainnet without --allow-mainnet-experimental must fail validation.
+        let cli_fail = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "mainnet",
+            "--hashcover-activation-height",
+            "950000",
+        ])
+        .unwrap();
+        assert!(build_final_config(&cli_fail).is_err());
+
+        // Mainnet with --allow-mainnet-experimental passes.
+        let cli_ok = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "mainnet",
+            "--hashcover-activation-height",
+            "950000",
+            "--allow-mainnet-experimental",
+            "--max-standard-tapscript-stack-item-size",
+            "6000",
+        ])
+        .unwrap();
+        let (cfg, _, _, _, _) = build_final_config(&cli_ok).unwrap();
+        assert_eq!(cfg.hashcover_activation_height(), Some(950_000));
+        assert_eq!(cfg.effective_max_standard_tapscript_stack_item_size(), 6000);
+
+        // Regtest works without --allow-mainnet-experimental.
+        let cli_regtest = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "regtest",
+            "--hashcover-activation-height",
+            "100",
+        ])
+        .unwrap();
+        let (reg_cfg, _, _, _, _) = build_final_config(&cli_regtest).unwrap();
+        assert_eq!(reg_cfg.hashcover_activation_height(), Some(100));
     }
 }
 
