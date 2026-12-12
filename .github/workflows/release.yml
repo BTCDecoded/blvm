@@ -1007,7 +1007,20 @@ jobs:
           done
           (
             cd artifacts
-            sha256sum -- * | LC_ALL=C sort > ../checksums.sha256.tmp
+            # Staging directories from collect-artifacts and packaging stay
+            # beside the release files. Hash the regular files only.
+            shopt -s nullglob
+            files=()
+            for entry in *; do
+              if [ -f "$entry" ]; then
+                files+=("$entry")
+              fi
+            done
+            if [ "${#files[@]}" -eq 0 ]; then
+              echo "no regular files in artifacts" >&2
+              exit 1
+            fi
+            sha256sum -- "${files[@]}" | LC_ALL=C sort > ../checksums.sha256.tmp
           )
           mv checksums.sha256.tmp artifacts/checksums.sha256
           bash scripts/release-attestation.sh
