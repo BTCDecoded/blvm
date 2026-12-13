@@ -36,6 +36,10 @@ command -v jq >/dev/null 2>&1 || { echo "❌ jq required" >&2; exit 1; }
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$REPO_ROOT"
+# The bundle is written after cd into a staging directory, so relative
+# artifact and evidence paths must be resolved first.
+ARTIFACTS_DIR="$(cd "$ARTIFACTS_DIR" && pwd)"
+EVIDENCE_DIR="$(cd "$EVIDENCE_DIR" && pwd)"
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct "$SOURCE_COMMIT")}"
 
 for f in "$ARTIFACTS_DIR/checksums.sha256" "$EVIDENCE_DIR/spec_lock_evidence.json" \
