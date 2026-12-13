@@ -4,18 +4,18 @@ Each section is the commits since the previous tag, the linked crate versions fr
 
 ## [Unreleased]
 
-Previous tag: v0.3.0-rc.2
+Previous tag: v0.3.0-rc.3
 DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
 ### Linked crates
 
 Versions read from `Cargo.lock` at this revision.
 
-- `blvm-node` 0.3.2
-- `blvm-consensus` 0.1.92
-- `blvm-protocol` 0.1.59
+- `blvm-node` 0.3.12
+- `blvm-consensus` 0.1.95
+- `blvm-protocol` 0.1.61
 - `blvm-sdk` 0.1.32
-- `blvm-primitives` 0.1.41
+- `blvm-primitives` 0.1.43
 - `blvm-secp256k1` 0.1.25
 
 ### Checksums
@@ -44,7 +44,58 @@ Versions read from `Cargo.lock` at this revision.
 
 ### Internal
 
+- chore(deps): lock Hashcover audit fixes for v0.3.0-rc.4 ([b439c46494eb](https://github.com/BTCDecoded/blvm/commit/b439c46494ebce5d56d57554bb054dc84327ba65))
+
+## [0.3.0-rc.3] - 2026-12-12
+
+Previous tag: v0.3.0-rc.2
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.3.11
+- `blvm-consensus` 0.1.94
+- `blvm-protocol` 0.1.60
+- `blvm-sdk` 0.1.32
+- `blvm-primitives` 0.1.42
+- `blvm-secp256k1` 0.1.25
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
 - None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- feat(release): attestation bundle, spec-lock evidence, musl static builds, Nix flake ([c07448a4859b](https://github.com/BTCDecoded/blvm/commit/c07448a4859b892632d4d38f3d1be656f5bff387))
+- feat(hashcover): add Hashcover CLI flags and update crates.io lockfile (#51) ([cc07e122f6b2](https://github.com/BTCDecoded/blvm/commit/cc07e122f6b26ed0ef1827b8c3ebc017b126e3fd))
+
+### Fixes
+
+- fix(bin): extend graceful shutdown timeout and exit non-zero on forced kill ([e35f02a6ac45](https://github.com/BTCDecoded/blvm/commit/e35f02a6ac454e87690fcc6badb76d244288b308))
+- fix(release): write the attestation bundle from relative artifact paths ([25d3aaafdea8](https://github.com/BTCDecoded/blvm/commit/25d3aaafdea89ccac763df3e890feef4ab6c1e85))
+
+### Internal
+
+- docs: record the 0.3.0-rc.2 release notes ([78b6e987c16a](https://github.com/BTCDecoded/blvm/commit/78b6e987c16a4e89ca10a01672b3c3725cec4467))
+- ci: run musl and attestation on the official release ([e56ead88a6e0](https://github.com/BTCDecoded/blvm/commit/e56ead88a6e0f1e5dfdeb7bc1b8d99af3bb2dd5e))
+- ci(release): pin artifact actions to SHAs and default spec-lock to 0.1.84 ([da0270c5d964](https://github.com/BTCDecoded/blvm/commit/da0270c5d9644908dead1bb58ea0cd9557e7c298))
+- build: record the musl openssl packages in Cargo.lock ([b5283dc54762](https://github.com/BTCDecoded/blvm/commit/b5283dc547625917bc990fa345e24fde379d73d5))
+- build: lock blvm-node 0.3.9 and blvm-consensus 0.1.93 ([a249bdd76593](https://github.com/BTCDecoded/blvm/commit/a249bdd765937da375ad9be348973f6edaedb927))
+- ci(release): hash regular artifact files for attestation ([674fdc31a38e](https://github.com/BTCDecoded/blvm/commit/674fdc31a38ed01a41db5cd5ac2db9615d041557))
 
 ## [0.3.0-rc.2] - 2026-12-08
 
