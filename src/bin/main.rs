@@ -326,7 +326,7 @@ struct AdvancedConfig {
     module_max_memory_bytes: Option<u64>,
 
     /// Enable Hashcover (BIP 360 P2MR + OP_CHECKSHRINCS*) starting at this block height.
-    /// Disabled by default on all networks; Mainnet also requires --allow-mainnet-experimental.
+    /// Defaults to height 1 on Regtest and disabled on other networks; Mainnet also requires --allow-mainnet-experimental.
     #[arg(long, value_name = "HEIGHT")]
     hashcover_activation_height: Option<u64>,
 
@@ -335,7 +335,7 @@ struct AdvancedConfig {
     allow_mainnet_experimental: bool,
 
     /// Maximum standard tapscript witness data item size in bytes (80..=6000, default: 80).
-    /// Raise to 6000 on test networks to allow SHRINCS signature relay.
+    /// When Hashcover is active, OP_CHECKSHRINCS* tapscripts automatically allow up to 5,778 bytes.
     #[arg(long, value_name = "BYTES")]
     max_standard_tapscript_stack_item_size: Option<usize>,
 }
