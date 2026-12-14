@@ -4,6 +4,50 @@ Each section is the commits since the previous tag, the linked crate versions fr
 
 ## [Unreleased]
 
+Previous tag: v0.3.0-rc.4
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.3.14
+- `blvm-consensus` 0.1.96
+- `blvm-protocol` 0.1.61
+- `blvm-sdk` 0.1.32
+- `blvm-primitives` 0.1.43
+- `blvm-secp256k1` 0.1.25
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- None in this range.
+
+### Fixes
+
+- None in this range.
+
+### Internal
+
+- chore(deps): lock node 0.3.14 and fail release tests on error ([8c3bbad9fded](https://github.com/BTCDecoded/blvm/commit/8c3bbad9fded55b6a68e336b4abe2d978b621420))
+
+## [0.3.0-rc.4] - 2026-12-13
+
 Previous tag: v0.3.0-rc.3
 DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
@@ -11,8 +55,8 @@ DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
 Versions read from `Cargo.lock` at this revision.
 
-- `blvm-node` 0.3.12
-- `blvm-consensus` 0.1.95
+- `blvm-node` 0.3.13
+- `blvm-consensus` 0.1.96
 - `blvm-protocol` 0.1.61
 - `blvm-sdk` 0.1.32
 - `blvm-primitives` 0.1.43
@@ -45,6 +89,8 @@ Versions read from `Cargo.lock` at this revision.
 ### Internal
 
 - chore(deps): lock Hashcover audit fixes for v0.3.0-rc.4 ([b439c46494eb](https://github.com/BTCDecoded/blvm/commit/b439c46494ebce5d56d57554bb054dc84327ba65))
+- docs(release): record 0.3.0-rc.3 release notes ([f968cf46faf4](https://github.com/BTCDecoded/blvm/commit/f968cf46faf402cc0f16ddff169f163e89dfda3d))
+- chore(deps): lock consensus 0.1.96, node 0.3.13, and update CLI help for rc.4 ([238b7d342d29](https://github.com/BTCDecoded/blvm/commit/238b7d342d29df23a67039381fbb3d2ce4024251))
 
 ## [0.3.0-rc.3] - 2026-12-12
 
