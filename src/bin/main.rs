@@ -330,6 +330,16 @@ struct AdvancedConfig {
     #[arg(long, value_name = "HEIGHT")]
     hashcover_activation_height: Option<u64>,
 
+    /// Enable Hashstone (Hashcover + P-521 tapscript CHECKSIG) starting at this block height.
+    /// Disabled on every network until set; Mainnet also requires --allow-mainnet-experimental.
+    #[arg(long, value_name = "HEIGHT")]
+    hashstone_activation_height: Option<u64>,
+
+    /// Enable PANIC (BIP360 + CHECKSIGMUX + SHRINCS flag 0x03) starting at this block height.
+    /// Disabled on every network until set; Mainnet also requires --allow-mainnet-experimental.
+    #[arg(long, value_name = "HEIGHT")]
+    panic_activation_height: Option<u64>,
+
     /// Explicit opt-in required to activate experimental soft forks (such as Hashcover) on Mainnet.
     #[arg(long)]
     allow_mainnet_experimental: bool,
@@ -348,6 +358,8 @@ enum Network {
     Testnet,
     /// Bitcoin signet (BIP325 test network)
     Signet,
+    /// SHRINCSnet custom signet (Hashcover). Not the public signet.
+    Shrincsnet,
     /// Bitcoin testnet4 (BIP94)
     Testnet4,
     /// Bitcoin mainnet (use with caution)
@@ -358,7 +370,7 @@ impl From<Network> for ProtocolVersion {
     fn from(network: Network) -> Self {
         match network {
             Network::Regtest => ProtocolVersion::Regtest,
-            Network::Signet => ProtocolVersion::Signet,
+            Network::Signet | Network::Shrincsnet => ProtocolVersion::Signet,
             Network::Testnet4 => ProtocolVersion::Testnet4,
             Network::Testnet => ProtocolVersion::Testnet3,
             Network::Mainnet => ProtocolVersion::BitcoinV1,
@@ -859,6 +871,7 @@ fn network_from_cli_enum(network: &Network) -> &'static str {
         Network::Testnet4 => "testnet4",
         Network::Regtest => "regtest",
         Network::Signet => "signet",
+        Network::Shrincsnet => "shrincsnet",
     }
 }
 
@@ -885,6 +898,7 @@ fn network_from_str(s: &str) -> Option<Network> {
         "testnet" => Some(Network::Testnet),
         "testnet4" => Some(Network::Testnet4),
         "signet" => Some(Network::Signet),
+        "shrincsnet" => Some(Network::Shrincsnet),
         "regtest" => Some(Network::Regtest),
         _ => None,
     }
@@ -1046,6 +1060,9 @@ fn build_final_config(cli: &Cli) -> Result<(NodeConfig, String, SocketAddr, Sock
     config.listen_addr = Some(listen_addr);
     config.rpc_addr = Some(rpc_addr);
     config.protocol_version = Some(network_from_cli_enum(&network).to_string());
+    if matches!(network, Network::Shrincsnet) {
+        blvm_node::config::apply_shrincsnet_preset(&mut config);
+    }
 
     // Seed the network height before a hash-only --assumevalid. --noassumevalid
     // and --assumevalid 0 suppress the seed and clear both fields below.
@@ -1454,7 +1471,19 @@ fn apply_cli_advanced_config(config: &mut NodeConfig, advanced: &AdvancedConfig)
         }
     }
 
-    if advanced.hashcover_activation_height.is_some() || advanced.allow_mainnet_experimental {
+    if advanced.hashcover_activation_height.is_some()
+        || advanced.hashstone_activation_height.is_some()
+        || advanced.panic_activation_height.is_some()
+        || advanced.allow_mainnet_experimental
+    {
+        if let Some(height) = advanced.hashstone_activation_height {
+            info!("Hashstone activation height set via CLI: {}", height);
+            config.set_hashstone_activation_height(Some(height));
+        }
+        if let Some(height) = advanced.panic_activation_height {
+            info!("PANIC activation height set via CLI: {}", height);
+            config.set_panic_activation_height(Some(height));
+        }
         let activations = config
             .consensus_activations
             .get_or_insert_with(blvm_node::config::ConsensusActivationsConfig::default);
@@ -2689,6 +2718,120 @@ mod tests {
         .unwrap();
         let (reg_cfg, _, _, _, _) = build_final_config(&cli_regtest).unwrap();
         assert_eq!(reg_cfg.hashcover_activation_height(), Some(100));
+    }
+
+    #[test]
+    fn cli_hashstone_flags_enforce_mainnet_guardrail_and_stay_off_by_default() {
+        let dir = tempfile::tempdir().unwrap();
+        let cfg_path = dir.path().join("blvm.toml");
+        std::fs::write(&cfg_path, "").unwrap();
+
+        let cli_default = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "regtest",
+        ])
+        .unwrap();
+        let (default_cfg, _, _, _, _) = build_final_config(&cli_default).unwrap();
+        assert_eq!(default_cfg.hashstone_activation_height(), None);
+
+        let cli_fail = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "mainnet",
+            "--hashstone-activation-height",
+            "950000",
+        ])
+        .unwrap();
+        assert!(build_final_config(&cli_fail).is_err());
+
+        let cli_ok = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "mainnet",
+            "--hashstone-activation-height",
+            "950000",
+            "--allow-mainnet-experimental",
+        ])
+        .unwrap();
+        let (cfg, _, _, _, _) = build_final_config(&cli_ok).unwrap();
+        assert_eq!(cfg.hashstone_activation_height(), Some(950_000));
+
+        let cli_regtest = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "regtest",
+            "--hashstone-activation-height",
+            "100",
+        ])
+        .unwrap();
+        let (reg_cfg, _, _, _, _) = build_final_config(&cli_regtest).unwrap();
+        assert_eq!(reg_cfg.hashstone_activation_height(), Some(100));
+    }
+
+    #[test]
+    fn cli_panic_flags_enforce_mainnet_guardrail_and_stay_off_by_default() {
+        let dir = tempfile::tempdir().unwrap();
+        let cfg_path = dir.path().join("blvm.toml");
+        std::fs::write(&cfg_path, "").unwrap();
+
+        let cli_default = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "regtest",
+        ])
+        .unwrap();
+        let (default_cfg, _, _, _, _) = build_final_config(&cli_default).unwrap();
+        assert_eq!(default_cfg.panic_activation_height(), None);
+
+        let cli_fail = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "mainnet",
+            "--panic-activation-height",
+            "950000",
+        ])
+        .unwrap();
+        assert!(build_final_config(&cli_fail).is_err());
+
+        let cli_ok = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "mainnet",
+            "--panic-activation-height",
+            "950000",
+            "--allow-mainnet-experimental",
+        ])
+        .unwrap();
+        let (cfg, _, _, _, _) = build_final_config(&cli_ok).unwrap();
+        assert_eq!(cfg.panic_activation_height(), Some(950_000));
+
+        let cli_regtest = Cli::try_parse_from([
+            "blvm",
+            "--config",
+            cfg_path.to_str().unwrap(),
+            "--network",
+            "regtest",
+            "--panic-activation-height",
+            "100",
+        ])
+        .unwrap();
+        let (reg_cfg, _, _, _, _) = build_final_config(&cli_regtest).unwrap();
+        assert_eq!(reg_cfg.panic_activation_height(), Some(100));
     }
 }
 

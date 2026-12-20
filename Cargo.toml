@@ -104,6 +104,14 @@ sigop = ["blvm-node/sigop"]
 json-logging = ["blvm-node/json-logging"]
 # CTV (CheckTemplateVerify) - passed through from blvm-consensus via blvm-protocol and blvm-node
 ctv = ["blvm-node/ctv"]
+# Hashcover (BIP 360 P2MR + OP_CHECKSHRINCS*)
+hashcover = ["blvm-node/hashcover"]
+# Hashstone (Hashcover + P-521 tapscript CHECKSIG)
+hashstone = ["blvm-node/hashstone"]
+# PANIC (CHECKSIGMUX leaf 0xc2 + SHRINCS flag 0x03)
+panic = ["blvm-node/panic"]
+# Delving Bitcoin P2MR (0xc2 PQC, 0xc4 ECC / P-521, Tripwire)
+p2mr-delving = ["blvm-node/p2mr-delving"]
 # Iroh transport support
 iroh = ["blvm-node/iroh"]
 # Quinn QUIC (alongside iroh); used where `cfg(any(feature = "quinn", feature = "iroh"))`
