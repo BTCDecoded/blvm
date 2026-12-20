@@ -102,9 +102,9 @@ jobs:
             BEFORE="${{ github.event.before }}"
             AFTER="${{ github.sha }}"
             if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
-              git log --pretty=%B "${BEFORE}..${AFTER}" 2>/dev/null || git log -1 --pretty=%B
+              git log --pretty=%B "${BEFORE}..${AFTER}" >> "$GITHUB_OUTPUT" 2>/dev/null || git log -1 --pretty=%B >> "$GITHUB_OUTPUT"
             else
-              git log -1 --pretty=%B
+              git log -1 --pretty=%B >> "$GITHUB_OUTPUT"
             fi
           fi
           echo 'COMMIT_MSG_BUNDLE_EOF' >> "$GITHUB_OUTPUT"
