@@ -4,6 +4,139 @@ Each section is the commits since the previous tag, the linked crate versions fr
 
 ## [Unreleased]
 
+Previous tag: v0.3.0-rc.7
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.3.43
+- `blvm-consensus` 0.1.100
+- `blvm-protocol` 0.1.63
+- `blvm-sdk` 0.1.33
+- `blvm-primitives` 0.1.49
+- `blvm-secp256k1` 0.1.25
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- feat(pq): add Hashstone and PANIC CLI activation flags ([b923fec42322](https://github.com/BTCDecoded/blvm/commit/b923fec42322b2954a5d879dbc33e553dddb75cb))
+
+### Fixes
+
+- fix(release): ship installable packages and the versioned GHCR image ([b481eaf1fe86](https://github.com/BTCDecoded/blvm/commit/b481eaf1fe86a4b8a5f64fc4e6dbf614f004c33a))
+
+### Internal
+
+- docs: say the default build compiles rocksdb ([9b7e9611e518](https://github.com/BTCDecoded/blvm/commit/9b7e9611e518710c0c0719660333857aafbe4e67))
+
+## [0.3.0-rc.7] - 2026-12-18
+
+Previous tag: v0.3.0-rc.6
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.3.40
+- `blvm-consensus` 0.1.97
+- `blvm-protocol` 0.1.61
+- `blvm-sdk` 0.1.33
+- `blvm-primitives` 0.1.48
+- `blvm-secp256k1` 0.1.25
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- None in this range.
+
+### Fixes
+
+- None in this range.
+
+### Internal
+
+- chore(deps): lock blvm-node 0.3.29 and blvm-primitives 0.1.46 (#58) ([6e9e374ecfc3](https://github.com/BTCDecoded/blvm/commit/6e9e374ecfc3fbc249b5a24b54f8925a61e1c60e))
+- chore(deps): lock blvm-node 0.3.40, blvm-primitives 0.1.48, and blvm-consensus 0.1.97 (#59) ([2e734c93b17e](https://github.com/BTCDecoded/blvm/commit/2e734c93b17ea511d911619f82ff9d438c29ef79))
+
+## [0.3.0-rc.6] - 2026-12-15
+
+Previous tag: v0.3.0-rc.5
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.3.22
+- `blvm-consensus` 0.1.96
+- `blvm-protocol` 0.1.61
+- `blvm-sdk` 0.1.32
+- `blvm-primitives` 0.1.45
+- `blvm-secp256k1` 0.1.25
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- None in this range.
+
+### Fixes
+
+- None in this range.
+
+### Internal
+
+- chore(deps): lock blvm-node 0.3.22 and blvm-primitives 0.1.45 ([e78a39b29c3e](https://github.com/BTCDecoded/blvm/commit/e78a39b29c3efdaaa26398702f4af07519be89fb))
+
+## [0.3.0-rc.5] - 2026-12-14
+
 Previous tag: v0.3.0-rc.4
 DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
@@ -45,6 +178,7 @@ Versions read from `Cargo.lock` at this revision.
 ### Internal
 
 - chore(deps): lock node 0.3.14 and fail release tests on error ([8c3bbad9fded](https://github.com/BTCDecoded/blvm/commit/8c3bbad9fded55b6a68e336b4abe2d978b621420))
+- docs(release): record 0.3.0-rc.4 release notes ([890b0596ce9c](https://github.com/BTCDecoded/blvm/commit/890b0596ce9c206db4e80507f9dccde11e5b331b))
 
 ## [0.3.0-rc.4] - 2026-12-13
 
