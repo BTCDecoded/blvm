@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Multi-stage image for GHCR; build context must be crates.io-clean (no [patch.crates-io] — CI strips before build).
-FROM rust:1.88-bookworm AS builder
+FROM rust:1.91-bookworm AS builder
 WORKDIR /app
 # Empty on the nightly image. A release build must print this version.
 ARG BLVM_VERSION
@@ -32,8 +32,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && chown 61100:61100 /var/lib/blvm
 COPY --from=builder /app/target/release/blvm /usr/local/bin/blvm
 COPY contrib/init/docker-entrypoint.sh /usr/local/bin/blvm-entrypoint
-RUN chmod 755 /usr/local/bin/blvm-entrypoint
+COPY contrib/init/blvm.toml.example /etc/blvm/blvm.toml
+RUN chmod 755 /usr/local/bin/blvm-entrypoint \
+    && chmod 644 /etc/blvm/blvm.toml
 ENV BLVM_DATA_DIR=/var/lib/blvm \
+    BLVM_CONFIG=/etc/blvm/blvm.toml \
     NO_COLOR=1
 STOPSIGNAL SIGTERM
 WORKDIR /var/lib/blvm

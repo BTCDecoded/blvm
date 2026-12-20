@@ -11,7 +11,7 @@
 set -euo pipefail
 
 VERSION="${1:?VERSION required (e.g. 0.1.42)}"
-if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
   echo "❌ Invalid version: ${VERSION}" >&2
   exit 1
 fi

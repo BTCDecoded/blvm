@@ -20,7 +20,7 @@ echo "--- Rebuild base (Linux) ---
 
 "${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" amd64 base
 "${ROOT}/blvm/scripts/package-arch.sh" "${VERSION}"
-"${ROOT}/blvm/scripts/package-rpm-from-deb.sh" "${VERSION}" base
+"${ROOT}/blvm/scripts/package-rpm.sh" "${VERSION}" x86_64
 
 # The install page matches these names. Experimental rebuild below replaces target/release.
 ART="${ROOT}/blvm/artifacts"
@@ -31,22 +31,21 @@ if [ -f "${ROOT}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" ]; then
   cp -f "${ROOT}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" \
     "${ART}/blvm-${VERSION}-windows-x86_64.exe"
 fi
-if [ -f "${ROOT}/blvm/target/aarch64-unknown-linux-gnu/release/blvm" ]; then
-  cp -f "${ROOT}/blvm/target/aarch64-unknown-linux-gnu/release/blvm" \
-    "${ART}/blvm-${VERSION}-linux-aarch64"
-  chmod +x "${ART}/blvm-${VERSION}-linux-aarch64"
+AARCH64_BIN="${ROOT}/blvm/target/aarch64-unknown-linux-gnu/release/blvm"
+if [ ! -f "$AARCH64_BIN" ] && [ -f "${ROOT}/blvm/blvm-${VERSION}-linux-aarch64" ]; then
+  mkdir -p "${ROOT}/blvm/target/aarch64-unknown-linux-gnu/release"
+  cp -f "${ROOT}/blvm/blvm-${VERSION}-linux-aarch64" "$AARCH64_BIN"
+  chmod +x "$AARCH64_BIN"
 fi
-if ! compgen -G "${ART}/*.rpm" >/dev/null; then
-  echo "--- RPM via cargo-generate-rpm (alien did not produce one) ---"
-  if ! command -v cargo-generate-rpm >/dev/null 2>&1; then
-    cargo install cargo-generate-rpm --locked
-  fi
-  (cd "${ROOT}/blvm" && cargo generate-rpm)
-  rpm_src="$(find "${ROOT}/blvm/target" -name '*.rpm' | head -1)"
-  if [ -n "${rpm_src}" ]; then
-    cp -f "${rpm_src}" "${ART}/blvm-${VERSION}-1.x86_64.rpm"
-  fi
+if [ ! -f "$AARCH64_BIN" ]; then
+  echo "ERROR: aarch64 binary missing: $AARCH64_BIN" >&2
+  exit 1
 fi
+cp -f "$AARCH64_BIN" "${ART}/blvm-${VERSION}-linux-aarch64"
+chmod +x "${ART}/blvm-${VERSION}-linux-aarch64"
+"${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" arm64 base "$AARCH64_BIN"
+"${ROOT}/blvm/scripts/package-arch.sh" "${VERSION}" aarch64 "$AARCH64_BIN"
+"${ROOT}/blvm/scripts/package-rpm.sh" "${VERSION}" aarch64 "$AARCH64_BIN"
 
 echo "--- Rebuild experimental (Linux) ---
 "
@@ -74,17 +73,29 @@ for req in \
   "${ART}/blvm-${VERSION}-linux-aarch64" \
   "${ART}/blvm-${VERSION}-windows-x86_64.exe" \
   "${ART}/blvm_${VERSION}_amd64.deb" \
-  "${ART}/blvm-${VERSION}-x86_64.pkg.tar.gz"
+  "${ART}/blvm_${VERSION}_arm64.deb" \
+  "${ART}/blvm-${VERSION}-x86_64.pkg.tar.gz" \
+  "${ART}/blvm-${VERSION}-aarch64.pkg.tar.gz" \
+  "${ART}/blvm-${VERSION}-1.x86_64.rpm" \
+  "${ART}/blvm-${VERSION}-1.aarch64.rpm"
 do
   if [ ! -f "$req" ]; then
     echo "ERROR: missing install artifact: $req" >&2
     missing=1
   fi
 done
-if ! compgen -G "${ART}/*x86_64*.rpm" >/dev/null; then
-  echo "ERROR: missing install artifact: ${ART}/*x86_64*.rpm" >&2
-  missing=1
-fi
+for pkg in \
+  "${ART}/blvm-${VERSION}-x86_64.pkg.tar.gz" \
+  "${ART}/blvm-${VERSION}-aarch64.pkg.tar.gz"
+do
+  if [ -f "$pkg" ] && ! tar -tzf "$pkg" | grep -qx '.PKGINFO'; then
+    echo "ERROR: ${pkg} is missing .PKGINFO" >&2
+    missing=1
+  fi
+  if [ -f "$pkg" ] && command -v pacman >/dev/null 2>&1; then
+    pacman -Qp "$pkg" >/dev/null
+  fi
+done
 if [ "$missing" -ne 0 ]; then
   exit 1
 fi

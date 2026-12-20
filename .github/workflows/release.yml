@@ -43,6 +43,7 @@ on:
 permissions:
   contents: write
   actions: read
+  packages: write
 
 env:
   # sccache exits when this is 1. The runner wraps rustc with sccache.
@@ -520,6 +521,14 @@ jobs:
         env:
           PARENT_DIR: ${{ github.workspace }}
 
+      # setup-build-env.sh resets blvm to origin/main, which puts Cargo.toml back
+      # at the committed version. Stamp after that reset so the binary, packages,
+      # and GHCR image carry the release version.
+      - name: Stamp the release version into Cargo.toml and Cargo.lock
+        run: |
+          set -euo pipefail
+          bash blvm/scripts/release-bump-version.sh "${{ needs.determine-version.outputs.version_number }}"
+
       - name: Install CUDA toolkit (nvcc and headers)
         if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
         run: |
@@ -920,6 +929,9 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq dpkg-dev xz-utils alien fakeroot || true
           fi
+          if ! command -v cargo-generate-rpm >/dev/null 2>&1; then
+            cargo install cargo-generate-rpm --locked
+          fi
 
       - name: Package Linux distributions (deb, Arch-style tarball, optional rpm via alien)
         if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' }}
@@ -1043,7 +1055,7 @@ jobs:
             blvm/artifacts/blvm_*.deb \
             blvm/artifacts/blvm-experimental_*.deb \
             blvm/artifacts/*.rpm \
-            blvm/artifacts/blvm-*-x86_64.pkg.tar.gz \
+            blvm/artifacts/blvm-*.pkg.tar.gz \
             blvm/artifacts/SHA256SUMS-linux-packages.txt \
             blvm/artifacts/*-linux-*-musl \
             blvm/artifacts/checksums.sha256 \
@@ -1080,6 +1092,32 @@ jobs:
             echo "release title is '${actual}', expected '${expected}'" >&2
             exit 1
           fi
+
+      - name: Publish GHCR image
+        env:
+          VERSION: ${{ needs.determine-version.outputs.version_number }}
+          VERSION_TAG: ${{ needs.determine-version.outputs.version_tag }}
+        run: |
+          set -euo pipefail
+          if ! command -v docker >/dev/null 2>&1; then
+            echo "ERROR: docker is required to publish ghcr.io/btcdecoded/blvm:${VERSION}" >&2
+            exit 1
+          fi
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          image="ghcr.io/btcdecoded/blvm"
+          docker build \
+            --build-arg "BLVM_VERSION=${VERSION}" \
+            -t "${image}:${VERSION}" \
+            blvm
+          docker push "${image}:${VERSION}"
+          case "${VERSION_TAG}" in
+            *-rc.*|*-beta.*|*-alpha.*|*-unverified) ;;
+            *)
+              docker tag "${image}:${VERSION}" "${image}:latest"
+              docker push "${image}:latest"
+              ;;
+          esac
+          docker pull "${image}:${VERSION}" >/dev/null
 
       - name: Dispatch marketing site rebuild
         env:
