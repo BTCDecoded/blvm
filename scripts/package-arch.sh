@@ -40,7 +40,7 @@ else
     exit 1
 fi
 
-# Same three files as cargo-deb. The tarball does not enable the unit.
+# Same files as cargo-deb. The install script does not enable the unit.
 UNIT_SRC="${COMMONS_DIR}/contrib/init"
 PKG_ROOT="${PKG_DIR}/${PACKAGE_NAME}"
 install_unit() {
@@ -57,7 +57,30 @@ install_unit() {
 install_unit blvm.service usr/lib/systemd/system/blvm.service
 install_unit blvm.sysusers usr/lib/sysusers.d/blvm.conf
 install_unit blvm.toml.example usr/share/doc/blvm/blvm.toml.example
-log_success "Installed blvm.service, sysusers, and the example TOML"
+if [ ! -f "${UNIT_SRC}/blvm.install" ]; then
+    echo "Error: missing ${UNIT_SRC}/blvm.install" >&2
+    exit 1
+fi
+cp "${UNIT_SRC}/blvm.install" "${PKG_ROOT}/.INSTALL"
+chmod 644 "${PKG_ROOT}/.INSTALL"
+cp "${UNIT_SRC}/blvm.install" "${PKGBUILD_DIR}/blvm.install"
+# pacman rejects hyphens in pkgver, so 0.3.0-rc.7 becomes 0.3.0.rc.7-1.
+PKGVER_ARCH="${VERSION//-/.}-1"
+PKG_SIZE="$(du -sb "${PKG_ROOT}" | awk '{print $1}')"
+cat > "${PKG_ROOT}/.PKGINFO" <<EOF
+pkgname = ${PACKAGE_NAME}
+pkgbase = ${PACKAGE_NAME}
+pkgver = ${PKGVER_ARCH}
+pkgdesc = Bitcoin Commons BLVM - Bitcoin node
+url = https://btcdecoded.org
+builddate = $(date +%s)
+packager = Bitcoin Commons Team <team@btcdecoded.org>
+size = ${PKG_SIZE}
+arch = ${ARCH}
+license = MIT
+EOF
+chmod 644 "${PKG_ROOT}/.PKGINFO"
+log_success "Installed blvm.service, sysusers, example TOML, .INSTALL, and .PKGINFO"
 
 # Create PKGBUILD
 cat > "${PKGBUILD_DIR}/PKGBUILD" <<EOF
@@ -69,8 +92,9 @@ pkgdesc="Bitcoin Commons BLVM - Bitcoin node"
 arch=('${ARCH}')
 url="https://btcdecoded.org"
 license=('MIT')
-source=("blvm" "blvm.service" "blvm.sysusers" "blvm.toml.example")
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+install=blvm.install
+source=("blvm" "blvm.service" "blvm.sysusers" "blvm.toml.example" "blvm.install")
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
     install -Dm755 "\${srcdir}/blvm" "\${pkgdir}/usr/bin/blvm"
@@ -80,11 +104,14 @@ package() {
 }
 EOF
 
-# Arch-style payload tarball (gzip); suitable for manual pacman -U or mirrors
-log_info "Building Arch-style .pkg.tar.gz package..."
+# pacman -U needs .PKGINFO. The filename keeps the GitHub release version.
+log_info "Building Arch package..."
 cd "${PKGBUILD_DIR}"
 OUT="${COMMONS_DIR}/artifacts/${PACKAGE_NAME}-${VERSION}-${ARCH}.pkg.tar.gz"
-tar -czf "${OUT}" -C "${PKG_DIR}/${PACKAGE_NAME}" .
+tar --owner=0 --group=0 -czf "${OUT}" -C "${PKG_DIR}/${PACKAGE_NAME}" .PKGINFO .INSTALL usr
+if command -v pacman >/dev/null 2>&1; then
+    pacman -Qp "${OUT}" >/dev/null
+fi
 
 log_success "Created: ${OUT}"
 

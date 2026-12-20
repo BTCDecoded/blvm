@@ -180,6 +180,9 @@ It provides a full Bitcoin node with module system support, RPC interface,
 and cross-transport networking (TCP, QUIC/Iroh)."""
 # Do not add [package.metadata.deb.systemd-units]. cargo-deb's default
 # scripts enable and start the unit. The operator enables it.
+# maintainer-scripts create the account, copy the first config, and reload
+# systemd. They do not enable the unit.
+maintainer-scripts = "contrib/init/debian"
 assets = [
   ["target/release/blvm", "usr/bin/blvm", "755"],
   ["contrib/init/blvm.service", "usr/lib/systemd/system/blvm.service", "644"],
@@ -188,6 +191,8 @@ assets = [
 ]
 
 [package.metadata.generate-rpm]
+post_install_script = "contrib/init/rpm/post.sh"
+post_uninstall_script = "contrib/init/rpm/postun.sh"
 assets = [
   { source = "target/release/blvm", dest = "/usr/bin/blvm", mode = "0755" },
   { source = "contrib/init/blvm.service", dest = "/usr/lib/systemd/system/blvm.service", mode = "0644" },

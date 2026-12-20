@@ -56,7 +56,8 @@ else
   exit 1
 fi
 
-# Same three files as cargo-deb. No postinst: the unit stays disabled.
+# Same files as cargo-deb. Maintainer scripts create the account, copy the
+# first config, and reload systemd. They do not enable the unit.
 UNIT_SRC="${COMMONS_DIR}/contrib/init"
 install_unit() {
   local src="$1" dest="$2"
@@ -71,7 +72,15 @@ install_unit() {
 install_unit blvm.service usr/lib/systemd/system/blvm.service
 install_unit blvm.sysusers usr/lib/sysusers.d/blvm.conf
 install_unit blvm.toml.example usr/share/doc/blvm/blvm.toml.example
-log_success "Installed blvm.service, sysusers, and the example TOML"
+for script in postinst postrm; do
+  if [ ! -f "${UNIT_SRC}/debian/${script}" ]; then
+    echo "Error: missing ${UNIT_SRC}/debian/${script}" >&2
+    exit 1
+  fi
+  cp "${UNIT_SRC}/debian/${script}" "${DEBIAN_DIR}/${script}"
+  chmod 755 "${DEBIAN_DIR}/${script}"
+done
+log_success "Installed blvm.service, sysusers, example TOML, and maintainer scripts"
 
 cat > "${DEBIAN_DIR}/control" <<EOF
 Package: ${PACKAGE_NAME}
@@ -83,12 +92,12 @@ Maintainer: Bitcoin Commons Team <team@btcdecoded.org>
 Description: ${DESC_TITLE}
  Bitcoin Commons BLVM is a minimal Bitcoin node implementation using
  blvm-consensus for consensus. This package installs the \`blvm\` binary,
- blvm.service, and an example TOML. It does not enable the service.
+ blvm.service, and the mainnet IBD config. It does not enable the service.
 Homepage: https://btcdecoded.org
 EOF
 
 OUT_DEB="${COMMONS_DIR}/artifacts/${PACKAGE_NAME}_${VERSION}_${ARCH}.deb"
 log_info "Building .deb package..."
-dpkg-deb --build "${PACKAGE_DIR}" "${OUT_DEB}"
+dpkg-deb --root-owner-group --build "${PACKAGE_DIR}" "${OUT_DEB}"
 
 log_success "Created: ${OUT_DEB}"
