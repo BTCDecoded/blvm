@@ -86,7 +86,7 @@ cargo build --release --locked
 
 Optional backends and experimental flags: explicit `--features` — [Installation — experimental variant](https://docs.btcdecoded.org/blvm/getting-started/installation.html#experimental-variant).
 
-`blvm-mainnet-ibd.toml.example` sets `database_backend = "heed3"`. The default release build above already includes that backend. RocksDB is a separate `--features rocksdb` build and is not what the example opens.
+`blvm-mainnet-ibd.toml.example` sets `database_backend = "heed3"`. The default release build above already includes that backend. Default features also compile `rocksdb` for Bitcoin Core import; `auto` still opens heed3.
 
 **Nix:** `nix build` builds the heed3 package in this flake. On NixOS, import `nixosModules.default` ([`nix/module.nix`](nix/module.nix)) and set `services.blvm.enable = true`.
 
