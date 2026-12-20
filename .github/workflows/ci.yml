@@ -84,6 +84,11 @@ jobs:
         uses: BTCDecoded/rust-ci/runner-disk-guard@d85c57b20ba1f5f6ad8264d108a6ffa8762c6c75
 
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          # Skip tokens live on the commits a merge brings in. A depth-1
+          # checkout cannot see github.event.before, so the bundle falls
+          # back to the merge subject and misses [skip_release].
+          fetch-depth: 0
 
       - name: Strip [patch.crates-io] for crates.io-only CI
         uses: BTCDecoded/rust-ci/strip-patch-crates-io@a67baba81bbfbdbeb8784f9384584b69a7e0e8f5
