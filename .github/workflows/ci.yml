@@ -581,7 +581,10 @@ jobs:
   release:
     name: Release
     needs: [setup, build, test, clippy, fmt, docs, security, spec-evidence]
-    runs-on: [self-hosted, Linux, X64, builds]
+    # thoth-builds has the builds label but no aarch64 cross compiler and no
+    # passwordless sudo. The rust label is the workstation runners that already
+    # have the packaging toolchain.
+    runs-on: [self-hosted, Linux, X64, rust]
     permissions:
       contents: write
       actions: write
@@ -650,52 +653,45 @@ jobs:
       - name: Determine version
         id: version
         run: |
-          CURRENT=$(grep -A 10 '^\[package\]' Cargo.toml | grep '^version = ' | head -1 | sed -E 's/^version = "([^"]+)".*/\1/')
-          if [ -z "$CURRENT" ]; then
-            echo "❌ Could not determine current version from Cargo.toml"
+          # Cargo.toml stays on the 0.1 crate line. Project releases are the
+          # v0.2+ tags, and create-release.sh refuses a 0.1 crate tag.
+          LATEST=$(git tag -l 'v*' --sort=-creatordate | python3 -c '
+          import re, sys
+          for raw in sys.stdin:
+              tag = raw.strip()
+              if re.match(r"^v(?:0\.[2-9]\.|[1-9])", tag) and "prerelease" not in tag and not tag.endswith("-unverified"):
+                  print(tag)
+                  break
+          ')
+          if [ -z "$LATEST" ]; then
+            echo "❌ No project release tag (v0.2 or later)"
             exit 1
           fi
-          echo "Current version: ${CURRENT}"
-          if ! echo "$CURRENT" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "❌ Invalid version format: ${CURRENT}"
-            exit 1
-          fi
-          MAJOR=$(echo "$CURRENT" | cut -d. -f1)
-          MINOR=$(echo "$CURRENT" | cut -d. -f2)
-          CURRENT_PATCH=$(echo "$CURRENT" | cut -d. -f3)
-
-          # Collect already-used versions from two sources:
-          # 1. Git tags (primary — always accurate, works even if crate is never published)
-          TAGGED_VERSIONS=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sed 's/^v//' | sed 's/-unverified$//')
-          echo "Git-tagged versions: $(echo "$TAGGED_VERSIONS" | tr '\n' ' ')"
-
-          # 2. crates.io (secondary — catches versions published by other means)
-          API_RESPONSE=$(curl -sf \
-            -H "User-Agent: blvm-ci/1.0 (github.com/BTCDecoded/blvm)" \
-            "https://crates.io/api/v1/crates/blvm/versions" 2>/dev/null || echo "")
-          CRATES_VERSIONS=""
-          if [ -n "$API_RESPONSE" ] && ! echo "$API_RESPONSE" | grep -q '"detail"'; then
-            if command -v jq &>/dev/null; then
-              CRATES_VERSIONS=$(echo "$API_RESPONSE" | jq -r '.versions[].num' 2>/dev/null || echo "")
-            else
-              CRATES_VERSIONS=$(echo "$API_RESPONSE" | grep -oE '"num":"[^"]+"' | sed 's/"num":"//;s/"//')
-            fi
-          fi
-
-          # Combined list — version is taken if it appears in either source
-          USED_VERSIONS=$(printf '%s\n%s' "$TAGGED_VERSIONS" "$CRATES_VERSIONS" | sort -u | grep -v '^$')
-          echo "All used versions: $(echo "$USED_VERSIONS" | tr '\n' ' ')"
-
-          # Next patch: max(Cargo.toml, all used X.Y.* on this MAJOR.MINOR) + 1 — not "current+1" then walk.
-          SAME_LINE_PATCHES=$(printf '%s\n' "$USED_VERSIONS" | grep -E "^${MAJOR}\\.${MINOR}\\.[0-9]+$" | cut -d. -f3 || true)
-          MAX_PATCH=$(printf '%s\n' $SAME_LINE_PATCHES "$CURRENT_PATCH" | grep -E '^[0-9]+$' | sort -n | tail -1)
-          [ -n "$MAX_PATCH" ] || MAX_PATCH="$CURRENT_PATCH"
-          PATCH=$((MAX_PATCH + 1))
-          VERSION="${MAJOR}.${MINOR}.${PATCH}"
-          while echo "$USED_VERSIONS" | grep -qxF "$VERSION"; do
-            echo "⚠️  v${VERSION} still used (tag or crates.io); bumping patch..."
-            PATCH=$((PATCH + 1))
-            VERSION="${MAJOR}.${MINOR}.${PATCH}"
+          echo "Latest project tag: ${LATEST}"
+          VERSION=$(python3 -c '
+          import re, sys
+          tag = sys.argv[1]
+          m = re.fullmatch(r"v([0-9]+\.[0-9]+\.[0-9]+)-(rc|beta)\.([0-9]+)", tag)
+          if m:
+              print(f"{m.group(1)}-{m.group(2)}.{int(m.group(3)) + 1}")
+              raise SystemExit
+          m = re.fullmatch(r"v([0-9]+)\.([0-9]+)\.([0-9]+)", tag)
+          if not m:
+              raise SystemExit(f"unsupported project tag {tag}")
+          print(f"{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}")
+          ' "$LATEST")
+          while git rev-parse "v${VERSION}" >/dev/null 2>&1; do
+            echo "⚠️  v${VERSION} is already tagged; bumping..."
+            VERSION=$(python3 -c '
+          import re, sys
+          ver = sys.argv[1]
+          m = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)-(rc|beta)\.([0-9]+)", ver)
+          if m:
+              print(f"{m.group(1)}-{m.group(2)}.{int(m.group(3)) + 1}")
+              raise SystemExit
+          major, minor, patch = ver.split(".")
+          print(f"{major}.{minor}.{int(patch) + 1}")
+          ' "$VERSION")
           done
           echo "✅ v${VERSION} is free"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.skip_tests }}" = "true" ]; then
@@ -733,8 +729,9 @@ jobs:
               perl make \
               rpm dpkg-dev fakeroot zip alien || true
           elif command -v pacman >/dev/null 2>&1; then
-            pacman -Qq mingw-w64-gcc aarch64-linux-gnu-gcc perl >/dev/null 2>&1 || \
-              sudo pacman -Sy --noconfirm --needed mingw-w64-gcc aarch64-linux-gnu-gcc aarch64-linux-gnu-binutils perl
+            if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1 || ! command -v aarch64-linux-gnu-gcc >/dev/null 2>&1 || ! command -v perl >/dev/null 2>&1; then
+              sudo -n pacman -Sy --noconfirm --needed mingw-w64-gcc aarch64-linux-gnu-gcc aarch64-linux-gnu-binutils perl
+            fi
           fi
           # Self-hosted Arch runners: install zip, dpkg, fakeroot, mingw-w64-* on the host
           # (not here) so collect-artifacts, package-deb.sh, and cross-compile work.

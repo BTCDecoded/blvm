@@ -302,6 +302,41 @@ jobs:
           cargo login "${CARGO_REGISTRY_TOKEN}"
           set -o pipefail
           PUBLISH_FAILED=0
+
+          # Sibling [patch.crates-io] paths are for the monorepo checkout.
+          # setup-build-env.sh does not clone every patched crate, and a prefix
+          # rewrite of one patch line leaves invalid TOML. Publish against
+          # crates.io, using each crate's own package version.
+          strip_patch() {
+            local f="$1"
+            [ -f "$f" ] || return 0
+            grep -q '^\[patch\.crates-io\]' "$f" || return 0
+            awk '
+              /^\[patch\.crates-io\]/ { skip = 1; next }
+              skip && /^\[/ { skip = 0 }
+              !skip { print }
+            ' "$f" > "${f}.tmp" && mv "${f}.tmp" "$f"
+            echo "Stripped [patch.crates-io] from $f"
+          }
+
+          crate_version() {
+            awk '
+              /^\[package\]/ { in_pkg = 1; next }
+              in_pkg && /^\[/ { exit }
+              in_pkg && /^version = / {
+                gsub(/"/, "", $3)
+                print $3
+                exit
+              }
+            ' Cargo.toml
+          }
+
+          crate_published() {
+            local name="$1" ver="$2"
+            curl -fsSL --retry 3 --retry-delay 2 \
+              -A 'blvm-publish (josh@btcdecoded.org)' \
+              "https://crates.io/api/v1/crates/${name}/${ver}" >/dev/null
+          }
           
           for repo in "${PUBLISH_ORDER[@]}"; do
             REPO_PATH="${PARENT_DIR}/${repo}"
@@ -310,43 +345,34 @@ jobs:
               continue
             fi
             
-            echo "=========================================="
-            echo "Publishing ${repo} v${VERSION_NUMBER}..."
-            echo "=========================================="
             cd "$REPO_PATH"
-            
-            # Update dependencies to use published crates before publishing
-            # blvm-sdk depends on blvm-node (composition framework)
-            if [ "$repo" = "blvm-sdk" ]; then
-              echo "Updating blvm-sdk dependencies to use published crates..."
-              if [ -f "Cargo.toml" ]; then
-                # Update blvm-node dependency to use published version
-                sed -i 's|blvm-node = { path = "\.\./blvm-node"|blvm-node = "='"${VERSION_NUMBER}"'"|g' Cargo.toml
-                echo "✅ Updated blvm-sdk/Cargo.toml to use published blvm-node"
-              fi
+            strip_patch Cargo.toml
+            CRATE_NAME=$(awk '/^\[package\]/{p=1;next} p&&/^\[/{exit} p&&/^name = /{gsub(/"/,"",$3); print $3; exit}' Cargo.toml)
+            CRATE_VER=$(crate_version)
+            echo "=========================================="
+            echo "Publishing ${CRATE_NAME} ${CRATE_VER} (release set ${VERSION_NUMBER})..."
+            echo "=========================================="
+
+            if crate_published "$CRATE_NAME" "$CRATE_VER"; then
+              echo "⚠️  ${CRATE_NAME} ${CRATE_VER} is already on crates.io, skipping..."
+              cd - > /dev/null
+              continue
             fi
             
             # Publish to crates.io
             if cargo publish --dry-run 2>&1 | tee /tmp/${repo}-publish-dry-run.log; then
               echo "✅ Dry-run successful for ${repo}"
-              
-              # Check if version already exists
-              CRATE_NAME=$(grep -E '^name = ' Cargo.toml | sed -E 's/^name = "([^"]+)".*/\1/')
-              if cargo search "$CRATE_NAME" --limit 1 2>/dev/null | grep -q "v${VERSION_NUMBER}"; then
-                echo "⚠️  Version ${VERSION_NUMBER} already published for ${repo}, skipping..."
+              echo "Publishing ${CRATE_NAME} ${CRATE_VER} to crates.io..."
+              if cargo publish --token "${CARGO_REGISTRY_TOKEN}" 2>&1 | tee /tmp/${repo}-publish.log; then
+                echo "✅ Successfully published ${CRATE_NAME} ${CRATE_VER}"
+                # Wait a bit for crates.io to index
+                echo "Waiting 30 seconds for crates.io to index..."
+                sleep 30
               else
-                echo "Publishing ${repo} v${VERSION_NUMBER} to crates.io..."
-                if cargo publish --token "${CARGO_REGISTRY_TOKEN}" 2>&1 | tee /tmp/${repo}-publish.log; then
-                  echo "✅ Successfully published ${repo} v${VERSION_NUMBER}"
-                  # Wait a bit for crates.io to index
-                  echo "Waiting 30 seconds for crates.io to index..."
-                  sleep 30
-                else
-                  echo "❌ Failed to publish ${repo}"
-                  echo "Publish log (last 50 lines):"
-                  tail -50 /tmp/${repo}-publish.log || true
-                  PUBLISH_FAILED=1
-                fi
+                echo "❌ Failed to publish ${repo}"
+                echo "Publish log (last 50 lines):"
+                tail -50 /tmp/${repo}-publish.log || true
+                PUBLISH_FAILED=1
               fi
             else
               echo "❌ Dry-run failed for ${repo}"
