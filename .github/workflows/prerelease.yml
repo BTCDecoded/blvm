@@ -485,7 +485,6 @@ jobs:
           # Without pipefail the `| tee` hides cargo failures and this gate never fails.
           set -o pipefail
           cd ${{ github.workspace }}
-          FAILED_REPOS=()
           
           for repo in blvm-consensus blvm-protocol blvm-node blvm-sdk; do
             if [ -d "$repo" ]; then
@@ -504,48 +503,29 @@ jobs:
                 echo "❌ Test compilation failed in $repo"
                 echo "Build log (last 100 lines):"
                 tail -100 /tmp/${repo}-test-build.log || true
-                FAILED_REPOS+=("$repo")
-                cd ..
-                continue
+                exit 1
               fi
               
               echo "✅ Tests compiled successfully for $repo"
               echo "Running tests..."
               
-              # Skip doctests for Phase 1 prerelease
-              # --lib --bins --tests excludes --doc (doctests)
-              # Skip tests that hang in CI environment
-              # Use timeout command to prevent hanging tests (30 min total per repo)
-              # Run tests with single thread to avoid resource contention
-              # Skip tests that hang in CI - use filter to exclude them
-              # The test was removed but --skip is harmless if test doesn't exist
-              if timeout 1800 cargo test --release --features "${FEATURES}" --lib --bins --tests -- --test-threads=1 --skip test_handle_incoming_wire_tcp_enqueues_pkgtxn 2>&1 | tee /tmp/${repo}-test_output.log; then
-                echo "✅ Tests passed for $repo"
-              else
-                EXIT_CODE=$?
-                if [ $EXIT_CODE -eq 124 ]; then
-                  echo "❌ Tests timed out in $repo (exceeded 30 minutes)"
-                  echo "Last 100 lines of test output:"
-                  tail -100 /tmp/${repo}-test_output.log || true
-                else
-                  echo "❌ Tests failed in $repo"
-                  echo "Last 100 lines of test output:"
-                  tail -100 /tmp/${repo}-test_output.log || true
-                fi
-                FAILED_REPOS+=("$repo")
+              # Skip doctests for Phase 1 prerelease.
+              # --lib --bins --tests excludes --doc (doctests).
+              # One thread. No wall-clock kill: a slow suite fails on its assertion.
+              # The skipped test name is harmless when that test is gone.
+              if ! cargo test --release --features "${FEATURES}" --lib --bins --tests -- --test-threads=1 --skip test_handle_incoming_wire_tcp_enqueues_pkgtxn 2>&1 | tee /tmp/${repo}-test_output.log; then
+                echo "❌ Tests failed in $repo"
+                echo "Last 100 lines of test output:"
+                tail -100 /tmp/${repo}-test_output.log || true
+                exit 1
               fi
+              echo "✅ Tests passed for $repo"
               cd ..
             fi
           done
           
-          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
-            echo ""
-            echo "❌ Tests failed in the following repos: ${FAILED_REPOS[*]}"
-            exit 1
-          else
-            echo ""
-            echo "✅ All tests passed"
-          fi
+          echo ""
+          echo "✅ All tests passed"
         env:
           PARENT_DIR: ${{ github.workspace }}
           CI: true

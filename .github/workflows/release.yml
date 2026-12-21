@@ -895,13 +895,15 @@ jobs:
           done
 
       # Turns every feature on at once, which node CI does not. A failure stops the release.
-      # Uses default [profile.test] (leaving target/release untouched) and 4 test threads.
+      # cargo test uses [profile.test] and leaves target/release untouched.
+      # `cargo build --tests` uses dev. blvm-node's [profile.test] does not match
+      # dev, so that build compiled the suite and then cargo test compiled it again.
+      # No wall-clock kill: a slow suite fails on its assertion, not on SIGTERM.
       - name: Run tests
         run: |
           # Without pipefail the `| tee` hides cargo failures and this gate never fails.
           set -o pipefail
           cd ${{ github.workspace }}
-          FAILED_REPOS=()
           
           for repo in blvm-consensus blvm-protocol blvm-node blvm-sdk; do
             if [ -d "$repo" ]; then
@@ -910,47 +912,22 @@ jobs:
               echo "=========================================="
               cd "$repo"
               
-              echo "Building tests for $repo..."
               # Every feature except default. GPU is compiled in when nvcc is present.
               FEATURES=$(cargo metadata --no-deps --format-version 1 \
                 | python3 -c 'import json,sys; print(",".join(sorted(f for f in json.load(sys.stdin)["packages"][0]["features"] if f != "default")))')
               echo "Features: ${FEATURES}"
-              if ! cargo build --features "${FEATURES}" --tests 2>&1 | tee /tmp/${repo}-test-build.log; then
-                echo "❌ Test compilation failed in $repo"
-                tail -100 /tmp/${repo}-test-build.log || true
-                FAILED_REPOS+=("$repo")
-                cd ..
-                continue
+              if ! cargo test --features "${FEATURES}" --lib --bins --tests -- --test-threads=4 --skip test_handle_incoming_wire_tcp_enqueues_pkgtxn 2>&1 | tee /tmp/${repo}-test_output.log; then
+                echo "❌ Tests failed in $repo"
+                tail -100 /tmp/${repo}-test_output.log || true
+                exit 1
               fi
-              
-              echo "✅ Tests compiled successfully for $repo"
-              echo "Running tests..."
-              
-              if timeout 1800 cargo test --features "${FEATURES}" --lib --bins --tests -- --test-threads=4 --skip test_handle_incoming_wire_tcp_enqueues_pkgtxn 2>&1 | tee /tmp/${repo}-test_output.log; then
-                echo "✅ Tests passed for $repo"
-              else
-                EXIT_CODE=$?
-                if [ $EXIT_CODE -eq 124 ]; then
-                  echo "❌ Tests timed out in $repo (exceeded 30 minutes)"
-                  tail -100 /tmp/${repo}-test_output.log || true
-                else
-                  echo "❌ Tests failed in $repo"
-                  tail -100 /tmp/${repo}-test_output.log || true
-                fi
-                FAILED_REPOS+=("$repo")
-              fi
+              echo "✅ Tests passed for $repo"
               cd ..
             fi
           done
           
-          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
-            echo ""
-            echo "❌ Tests failed in the following repos: ${FAILED_REPOS[*]}"
-            exit 1
-          else
-            echo ""
-            echo "✅ All tests passed"
-          fi
+          echo ""
+          echo "✅ All tests passed"
         env:
           PARENT_DIR: ${{ github.workspace }}
           CI: true
