@@ -118,7 +118,7 @@ version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -129,7 +129,7 @@ checksum = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -405,13 +405,14 @@ dependencies = [
 
 [[package]]
 name = "blvm-consensus"
-version = "0.1.100"
+version = "0.1.103"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "160f14a1fdacf158c40e39c28225cb9a6765b7d6c9ee5fd18701435a10c36e51"
+checksum = "7c896d4270164fe17ccd421fad7f80ce0b023f3a205122074a0b38cd68b0fbba"
 dependencies = [
  "bitcoin_hashes",
  "blvm-primitives",
  "blvm-secp256k1",
+ "blvm-secp521r1",
  "crossbeam-queue",
  "digest 0.10.7",
  "hex",
@@ -422,7 +423,6 @@ dependencies = [
  "serde",
  "sha1",
  "sha2 0.10.9",
- "sha3",
  "smallvec",
 ]
 
@@ -439,9 +439,9 @@ dependencies = [
 
 [[package]]
 name = "blvm-node"
-version = "0.3.43"
+version = "0.3.50"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "367c64b08b090b675c316351dea9d8353c06a29821acc9190bf33a78cd85f73e"
+checksum = "608512cef9cd4f6fcc01ef2351ee0d8b4d40019cd722c81e6f62cd915b576aa7"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -551,9 +551,9 @@ dependencies = [
 
 [[package]]
 name = "blvm-sdk"
-version = "0.1.33"
+version = "0.1.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "543431862d17269d9d0cf78f83cf21693b55fab8098345005893ab953568134d"
+checksum = "2fd99faa14b4fd295e42234a79439cff0998d7de5c75f1ae9ac86296c0467237"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -583,9 +583,9 @@ dependencies = [
 
 [[package]]
 name = "blvm-sdk-macros"
-version = "0.1.33"
+version = "0.1.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2ae6579f1af75b9a274c852a5392507ecce121871808db3a98689630d1ed86e"
+checksum = "77faf3216bb4da46df29506d5c5d23ead3f86e3dad618ab5b87de4dde78c3065"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -594,9 +594,9 @@ dependencies = [
 
 [[package]]
 name = "blvm-secp256k1"
-version = "0.1.25"
+version = "0.1.26"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "818ba73763cf096a268ee1ac38a44913b1d47b2cfa25441b1230b31b33e2e5fc"
+checksum = "b3a58ea6c5b35eb60d8e726c711ee9bb7ea07df51a0f19d70e7fe4e9c4e18990"
 dependencies = [
  "cc",
  "crossbeam-channel",
@@ -604,6 +604,18 @@ dependencies = [
  "libloading",
  "miniz_oxide",
  "sha2 0.10.9",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
+name = "blvm-secp521r1"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "acb94280fead67f2cb5ce5da179cb997ef11545924da78eec78ed4dd4488664f"
+dependencies = [
+ "sha2 0.10.9",
+ "sha3",
  "subtle",
  "zeroize",
 ]
@@ -4780,7 +4792,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
