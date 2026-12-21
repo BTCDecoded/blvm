@@ -542,6 +542,13 @@ jobs:
               (cd "${PARENT_DIR}/${repo}" && cargo update "${args[@]}")
             done
           fi
+
+          # blvm-sdk gitignores Cargo.lock. After the path patches are stripped,
+          # cargo build --locked needs a lock that matches the crates.io manifest.
+          if [ -f "${PARENT_DIR}/blvm-sdk/Cargo.toml" ]; then
+            echo "Writing blvm-sdk/Cargo.lock from crates.io"
+            (cd "${PARENT_DIR}/blvm-sdk" && cargo generate-lockfile)
+          fi
           
           echo "✅ Cargo.toml files updated to use published crates"
         env:
