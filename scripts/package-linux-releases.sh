@@ -14,45 +14,67 @@ echo "=== Linux packages for blvm ${VERSION} ==="
 
 chmod +x "${ROOT}/blvm/scripts/rebuild-for-release.sh" 2>/dev/null || true
 
-echo "--- Rebuild base (Linux) ---
-"
-"${ROOT}/blvm/scripts/rebuild-for-release.sh" base "${ROOT}"
-
-"${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" amd64 base
-"${ROOT}/blvm/scripts/package-arch.sh" "${VERSION}"
-"${ROOT}/blvm/scripts/package-rpm.sh" "${VERSION}" x86_64
-
-# The install page matches these names. Experimental rebuild below replaces target/release.
 ART="${ROOT}/blvm/artifacts"
 mkdir -p "$ART"
-cp -f "${ROOT}/blvm/target/release/blvm" "${ART}/blvm-${VERSION}-linux-x86_64"
-chmod +x "${ART}/blvm-${VERSION}-linux-x86_64"
-if [ -f "${ROOT}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" ]; then
-  cp -f "${ROOT}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" \
-    "${ART}/blvm-${VERSION}-windows-x86_64.exe"
-fi
-AARCH64_BIN="${ROOT}/blvm/target/aarch64-unknown-linux-gnu/release/blvm"
-if [ ! -f "$AARCH64_BIN" ] && [ -f "${ROOT}/blvm/blvm-${VERSION}-linux-aarch64" ]; then
-  mkdir -p "${ROOT}/blvm/target/aarch64-unknown-linux-gnu/release"
-  cp -f "${ROOT}/blvm/blvm-${VERSION}-linux-aarch64" "$AARCH64_BIN"
-  chmod +x "$AARCH64_BIN"
-fi
-if [ ! -f "$AARCH64_BIN" ]; then
-  echo "ERROR: aarch64 binary missing: $AARCH64_BIN" >&2
-  exit 1
-fi
-cp -f "$AARCH64_BIN" "${ART}/blvm-${VERSION}-linux-aarch64"
-chmod +x "${ART}/blvm-${VERSION}-linux-aarch64"
-"${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" arm64 base "$AARCH64_BIN"
-"${ROOT}/blvm/scripts/package-arch.sh" "${VERSION}" aarch64 "$AARCH64_BIN"
-"${ROOT}/blvm/scripts/package-rpm.sh" "${VERSION}" aarch64 "$AARCH64_BIN"
 
-echo "--- Rebuild experimental (Linux) ---
+if [ "${SKIP_REBUILD:-0}" = "1" ]; then
+  echo "--- Using pre-built base & experimental binaries (SKIP_REBUILD=1) ---"
+  BASE_X86_BIN="${ART}/blvm-${VERSION}-linux-x86_64"
+  AARCH64_BIN="${ART}/blvm-${VERSION}-linux-aarch64"
+  EXP_X86_BIN="${ROOT}/blvm/target/release/blvm"
+  for req_bin in "$BASE_X86_BIN" "$AARCH64_BIN" "$EXP_X86_BIN"; do
+    if [ ! -f "$req_bin" ]; then
+      echo "ERROR: pre-built binary missing: $req_bin" >&2
+      exit 1
+    fi
+  done
+  "${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" amd64 base "$BASE_X86_BIN"
+  "${ROOT}/blvm/scripts/package-arch.sh" "${VERSION}" x86_64 "$BASE_X86_BIN"
+  "${ROOT}/blvm/scripts/package-rpm.sh" "${VERSION}" x86_64 "$BASE_X86_BIN"
+  "${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" arm64 base "$AARCH64_BIN"
+  "${ROOT}/blvm/scripts/package-arch.sh" "${VERSION}" aarch64 "$AARCH64_BIN"
+  "${ROOT}/blvm/scripts/package-rpm.sh" "${VERSION}" aarch64 "$AARCH64_BIN"
+  "${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" amd64 experimental "$EXP_X86_BIN"
+  "${ROOT}/blvm/scripts/package-rpm-from-deb.sh" "${VERSION}" experimental
+else
+  echo "--- Rebuild base (Linux) ---
 "
-"${ROOT}/blvm/scripts/rebuild-for-release.sh" experimental "${ROOT}"
+  "${ROOT}/blvm/scripts/rebuild-for-release.sh" base "${ROOT}"
 
-"${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" amd64 experimental
-"${ROOT}/blvm/scripts/package-rpm-from-deb.sh" "${VERSION}" experimental
+  "${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" amd64 base
+  "${ROOT}/blvm/scripts/package-arch.sh" "${VERSION}"
+  "${ROOT}/blvm/scripts/package-rpm.sh" "${VERSION}" x86_64
+
+  # The install page matches these names. Experimental rebuild below replaces target/release.
+  cp -f "${ROOT}/blvm/target/release/blvm" "${ART}/blvm-${VERSION}-linux-x86_64"
+  chmod +x "${ART}/blvm-${VERSION}-linux-x86_64"
+  if [ -f "${ROOT}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" ]; then
+    cp -f "${ROOT}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" \
+      "${ART}/blvm-${VERSION}-windows-x86_64.exe"
+  fi
+  AARCH64_BIN="${ROOT}/blvm/target/aarch64-unknown-linux-gnu/release/blvm"
+  if [ ! -f "$AARCH64_BIN" ] && [ -f "${ROOT}/blvm/blvm-${VERSION}-linux-aarch64" ]; then
+    mkdir -p "${ROOT}/blvm/target/aarch64-unknown-linux-gnu/release"
+    cp -f "${ROOT}/blvm/blvm-${VERSION}-linux-aarch64" "$AARCH64_BIN"
+    chmod +x "$AARCH64_BIN"
+  fi
+  if [ ! -f "$AARCH64_BIN" ]; then
+    echo "ERROR: aarch64 binary missing: $AARCH64_BIN" >&2
+    exit 1
+  fi
+  cp -f "$AARCH64_BIN" "${ART}/blvm-${VERSION}-linux-aarch64"
+  chmod +x "${ART}/blvm-${VERSION}-linux-aarch64"
+  "${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" arm64 base "$AARCH64_BIN"
+  "${ROOT}/blvm/scripts/package-arch.sh" "${VERSION}" aarch64 "$AARCH64_BIN"
+  "${ROOT}/blvm/scripts/package-rpm.sh" "${VERSION}" aarch64 "$AARCH64_BIN"
+
+  echo "--- Rebuild experimental (Linux) ---
+"
+  "${ROOT}/blvm/scripts/rebuild-for-release.sh" experimental "${ROOT}"
+
+  "${ROOT}/blvm/scripts/package-deb.sh" "${VERSION}" amd64 experimental
+  "${ROOT}/blvm/scripts/package-rpm-from-deb.sh" "${VERSION}" experimental
+fi
 
 ART="${ROOT}/blvm/artifacts"
 if [ -d "$ART" ]; then

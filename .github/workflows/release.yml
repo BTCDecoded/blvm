@@ -48,10 +48,10 @@ permissions:
 env:
   # sccache exits when this is 1. The runner wraps rustc with sccache.
   CARGO_INCREMENTAL: "0"
-  # Node 0.3.1 requires rustc 1.91. An uncapped --release on this 32-core host
-  # was SIGKILLed (exit 137). librocksdb-sys reads NUM_JOBS.
-  CARGO_BUILD_JOBS: ${{ vars.BLVM_CARGO_BUILD_JOBS || '2' }}
-  NUM_JOBS: ${{ vars.BLVM_CARGO_BUILD_JOBS || '4' }}
+  # Node 0.3.1 requires rustc 1.91. Uncapped (32 jobs) OOM'd (exit 137);
+  # 6 parallel jobs stays well inside the 91 GiB runner while avoiding 2-job crawl.
+  CARGO_BUILD_JOBS: ${{ vars.BLVM_CARGO_BUILD_JOBS || '6' }}
+  NUM_JOBS: ${{ vars.BLVM_CARGO_BUILD_JOBS || '6' }}
 
 jobs:
   determine-version:
@@ -628,40 +628,70 @@ jobs:
           PARENT_DIR: ${{ github.workspace }}
           RUSTFLAGS: "-C debuginfo=0"
       
-      - name: Build experimental variant (Linux) - Optimized (using published crates)
+      # Verify determinism right after the Linux base build so `cargo clean` does not
+      # wipe Windows/experimental builds, and the verified base binaries remain in
+      # target/release ready for artifact collection and Linux packaging.
+      - name: Verify deterministic builds (Linux base variant)
         if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
+        timeout-minutes: 30
         run: |
-          if [ "${CARGO_BUILD_JOBS:-}" = "0" ]; then
-            echo "⚠️  CARGO_BUILD_JOBS is set to 0, unsetting it..."
-            unset CARGO_BUILD_JOBS
-          fi
-          
-          echo "=== Building experimental variant using published crates ==="
-          echo "Dependencies are already published, building only final binaries"
+          # Without pipefail the `| tee` hides a failed rebuild and this gate never fails.
+          set -o pipefail
+          echo "=== Verifying Deterministic Builds (Base Variant) ==="
           
           PARENT_DIR="${GITHUB_WORKSPACE}"
-          RUSTFLAGS="${RUSTFLAGS:-} -C debuginfo=0"
+          FAILED_REPOS=()
           
-          # Build blvm (experimental - all features)
-          echo "Building blvm (experimental variant)..."
-          cd "${PARENT_DIR}/blvm"
-          cargo build --release --locked --features production,utxo-commitments,ctv,dandelion,stratum-v2,sigop,iroh
+          for repo in blvm blvm-sdk; do
+            if [ -d "${PARENT_DIR}/${repo}" ] && [ -f "/tmp/${repo}-build1-hashes.txt" ]; then
+              echo "Verifying deterministic build for ${repo} (base variant)..."
+              cd "${PARENT_DIR}/${repo}"
+              
+              cargo clean
+              # sccache refuses CARGO_INCREMENTAL=1, including a value inherited from the runner.
+              export CARGO_INCREMENTAL=0
+              
+              if [ "$repo" = "blvm" ] || [ "$repo" = "blvm-consensus" ] || [ "$repo" = "blvm-protocol" ] || [ "$repo" = "blvm-node" ]; then
+                BUILD_CMD="cargo build --release --locked --features production"
+              else
+                BUILD_CMD="cargo build --release --locked --bins"
+              fi
+              
+              if eval "$BUILD_CMD" 2>&1 | tee /tmp/${repo}-rebuild.log; then
+                find target/release -maxdepth 1 -type f -executable -print0 | xargs -0 sha256sum > /tmp/${repo}-build2-hashes.txt 2>/dev/null || true
+                if [ -f "Cargo.lock" ]; then
+                  sha256sum Cargo.lock >> /tmp/${repo}-build2-hashes.txt 2>/dev/null || true
+                fi
+                
+                sort /tmp/${repo}-build1-hashes.txt > /tmp/${repo}-build1-sorted.txt 2>/dev/null || true
+                sort /tmp/${repo}-build2-hashes.txt > /tmp/${repo}-build2-sorted.txt 2>/dev/null || true
+                
+                if diff -q /tmp/${repo}-build1-sorted.txt /tmp/${repo}-build2-sorted.txt > /dev/null 2>&1; then
+                  echo "✅ ${repo} (base): Deterministic build verified - hashes match"
+                else
+                  echo "⚠️  WARNING: ${repo} (base): Non-deterministic build detected"
+                  FAILED_REPOS+=("${repo}")
+                fi
+              else
+                echo "⚠️  WARNING: ${repo} (base): Rebuild failed, skipping verification"
+                FAILED_REPOS+=("${repo}")
+              fi
+              cd - > /dev/null
+            fi
+          done
           
-          # Build blvm-sdk binaries
-          echo "Building blvm-sdk binaries (experimental)..."
-          cd "${PARENT_DIR}/blvm-sdk"
-          cargo build --release --locked --bins --all-features
-          
-          # Build blvm-commons
-          echo "Building blvm-commons (experimental)..."
-          cd "${PARENT_DIR}/blvm-commons"
-          cargo build --release --locked --bins --all-features || echo "⚠️  blvm-commons build failed (optional)"
-          
-          echo "✅ Experimental binaries built using published crates"
+          if printf '%s\n' "${FAILED_REPOS[@]}" | grep -qx blvm; then
+            echo "ERROR: deterministic verification failed: ${FAILED_REPOS[*]}"
+            exit 1
+          fi
+          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
+            echo "⚠️  Optional deterministic mismatch: ${FAILED_REPOS[*]}"
+          fi
+          echo "✅ blvm deterministic build verified (base variant)"
         env:
           PARENT_DIR: ${{ github.workspace }}
           RUSTFLAGS: "-C debuginfo=0"
-      
+
       - name: Build base variant (Windows cross-compile) - Optimized (using published crates)
         if: ${{ inputs.platform == 'windows' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
         run: |
@@ -704,6 +734,102 @@ jobs:
           if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
             echo "⚠️  Optional Windows builds failed: ${FAILED_REPOS[*]}"
           fi
+        env:
+          PARENT_DIR: ${{ github.workspace }}
+          RUSTFLAGS: "-C debuginfo=0"
+
+      - name: Build Linux aarch64 release binary
+        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
+        run: |
+          cd blvm
+          chmod +x scripts/ci-build-aarch64.sh
+          scripts/ci-build-aarch64.sh "${GITHUB_WORKSPACE}/blvm/target" "${{ needs.determine-version.outputs.version_number }}"
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+
+      # Static musl binaries are the maintainer rebuild target. A miss here
+      # does not replace the glibc aarch64 binary, which still aborts the release.
+      - name: Build Linux x86_64 static musl binary
+        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
+        continue-on-error: true
+        run: |
+          cd blvm
+          bash scripts/ci-build-musl.sh "${GITHUB_WORKSPACE}/blvm/target-musl" "${{ needs.determine-version.outputs.version_number }}" x86_64
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+
+      - name: Build Linux aarch64 static musl binary
+        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
+        continue-on-error: true
+        run: |
+          cd blvm
+          bash scripts/ci-build-musl.sh "${GITHUB_WORKSPACE}/blvm/target-musl" "${{ needs.determine-version.outputs.version_number }}" aarch64
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+
+      # Collect base artifacts and stage base binaries BEFORE experimental overwrites target/release.
+      - name: Collect artifacts (base variant)
+        run: |
+          PLATFORM_FLAG=""
+          if [ "${{ inputs.platform }}" = "linux" ] || [ "${{ inputs.platform }}" = "both" ] || [ "${{ github.event_name }}" = "push" ]; then
+            PLATFORM_FLAG="${PLATFORM_FLAG} linux-x86_64 linux-aarch64"
+          fi
+          if [ "${{ inputs.platform }}" = "windows" ] || [ "${{ inputs.platform }}" = "both" ] || [ "${{ github.event_name }}" = "push" ]; then
+            PLATFORM_FLAG="${PLATFORM_FLAG} windows-x86_64"
+          fi
+          
+          for platform in $PLATFORM_FLAG; do
+            blvm/scripts/collect-artifacts.sh $platform base
+          done
+
+          V="${{ needs.determine-version.outputs.version_number }}"
+          ART="${GITHUB_WORKSPACE}/blvm/artifacts"
+          mkdir -p "$ART"
+          if [ -f "${GITHUB_WORKSPACE}/blvm/target/release/blvm" ]; then
+            cp -f "${GITHUB_WORKSPACE}/blvm/target/release/blvm" "${ART}/blvm-${V}-linux-x86_64"
+            chmod +x "${ART}/blvm-${V}-linux-x86_64"
+          fi
+          if [ -f "${GITHUB_WORKSPACE}/blvm/target/aarch64-unknown-linux-gnu/release/blvm" ]; then
+            cp -f "${GITHUB_WORKSPACE}/blvm/target/aarch64-unknown-linux-gnu/release/blvm" "${ART}/blvm-${V}-linux-aarch64"
+            chmod +x "${ART}/blvm-${V}-linux-aarch64"
+          elif [ -f "${GITHUB_WORKSPACE}/blvm/blvm-${V}-linux-aarch64" ]; then
+            cp -f "${GITHUB_WORKSPACE}/blvm/blvm-${V}-linux-aarch64" "${ART}/blvm-${V}-linux-aarch64"
+            chmod +x "${ART}/blvm-${V}-linux-aarch64"
+          fi
+          if [ -f "${GITHUB_WORKSPACE}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" ]; then
+            cp -f "${GITHUB_WORKSPACE}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" "${ART}/blvm-${V}-windows-x86_64.exe"
+          fi
+
+      - name: Build experimental variant (Linux) - Optimized (using published crates)
+        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
+        run: |
+          if [ "${CARGO_BUILD_JOBS:-}" = "0" ]; then
+            echo "⚠️  CARGO_BUILD_JOBS is set to 0, unsetting it..."
+            unset CARGO_BUILD_JOBS
+          fi
+          
+          echo "=== Building experimental variant using published crates ==="
+          echo "Dependencies are already published, building only final binaries"
+          
+          PARENT_DIR="${GITHUB_WORKSPACE}"
+          RUSTFLAGS="${RUSTFLAGS:-} -C debuginfo=0"
+          
+          # Build blvm (experimental - all features)
+          echo "Building blvm (experimental variant)..."
+          cd "${PARENT_DIR}/blvm"
+          cargo build --release --locked --features production,utxo-commitments,ctv,dandelion,stratum-v2,sigop,iroh
+          
+          # Build blvm-sdk binaries
+          echo "Building blvm-sdk binaries (experimental)..."
+          cd "${PARENT_DIR}/blvm-sdk"
+          cargo build --release --locked --bins --all-features
+          
+          # Build blvm-commons
+          echo "Building blvm-commons (experimental)..."
+          cd "${PARENT_DIR}/blvm-commons"
+          cargo build --release --locked --bins --all-features || echo "⚠️  blvm-commons build failed (optional)"
+          
+          echo "✅ Experimental binaries built using published crates"
         env:
           PARENT_DIR: ${{ github.workspace }}
           RUSTFLAGS: "-C debuginfo=0"
@@ -753,69 +879,23 @@ jobs:
         env:
           PARENT_DIR: ${{ github.workspace }}
           RUSTFLAGS: "-C debuginfo=0"
-      
-      - name: Verify deterministic builds (Linux base variant)
-        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
-        timeout-minutes: 30
+
+      - name: Collect artifacts (experimental variant)
         run: |
-          # Without pipefail the `| tee` hides a failed rebuild and this gate never fails.
-          set -o pipefail
-          echo "=== Verifying Deterministic Builds (Base Variant) ==="
+          PLATFORM_FLAG=""
+          if [ "${{ inputs.platform }}" = "linux" ] || [ "${{ inputs.platform }}" = "both" ] || [ "${{ github.event_name }}" = "push" ]; then
+            PLATFORM_FLAG="${PLATFORM_FLAG} linux-x86_64"
+          fi
+          if [ "${{ inputs.platform }}" = "windows" ] || [ "${{ inputs.platform }}" = "both" ] || [ "${{ github.event_name }}" = "push" ]; then
+            PLATFORM_FLAG="${PLATFORM_FLAG} windows-x86_64"
+          fi
           
-          PARENT_DIR="${GITHUB_WORKSPACE}"
-          FAILED_REPOS=()
-          
-          for repo in blvm blvm-sdk; do
-            if [ -d "${PARENT_DIR}/${repo}" ] && [ -f "/tmp/${repo}-build1-hashes.txt" ]; then
-              echo "Verifying deterministic build for ${repo} (base variant)..."
-              cd "${PARENT_DIR}/${repo}"
-              
-              cargo clean
-              # sccache refuses CARGO_INCREMENTAL=1, including a value inherited from the runner.
-              export CARGO_INCREMENTAL=0
-              
-              if [ "$repo" = "blvm" ] || [ "$repo" = "blvm-consensus" ] || [ "$repo" = "blvm-protocol" ] || [ "$repo" = "blvm-node" ]; then
-                BUILD_CMD="cargo build --release --locked --features production"
-              else
-                BUILD_CMD="cargo build --release --locked"
-              fi
-              
-              if eval "$BUILD_CMD" 2>&1 | tee /tmp/${repo}-rebuild.log; then
-                find target/release -maxdepth 1 -type f -executable -print0 | xargs -0 sha256sum > /tmp/${repo}-build2-hashes.txt 2>/dev/null || true
-                if [ -f "Cargo.lock" ]; then
-                  sha256sum Cargo.lock >> /tmp/${repo}-build2-hashes.txt 2>/dev/null || true
-                fi
-                
-                sort /tmp/${repo}-build1-hashes.txt > /tmp/${repo}-build1-sorted.txt 2>/dev/null || true
-                sort /tmp/${repo}-build2-hashes.txt > /tmp/${repo}-build2-sorted.txt 2>/dev/null || true
-                
-                if diff -q /tmp/${repo}-build1-sorted.txt /tmp/${repo}-build2-sorted.txt > /dev/null 2>&1; then
-                  echo "✅ ${repo} (base): Deterministic build verified - hashes match"
-                else
-                  echo "⚠️  WARNING: ${repo} (base): Non-deterministic build detected"
-                  FAILED_REPOS+=("${repo}")
-                fi
-              else
-                echo "⚠️  WARNING: ${repo} (base): Rebuild failed, skipping verification"
-                FAILED_REPOS+=("${repo}")
-              fi
-              cd - > /dev/null
-            fi
+          for platform in $PLATFORM_FLAG; do
+            blvm/scripts/collect-artifacts.sh $platform experimental
           done
-          
-          if printf '%s\n' "${FAILED_REPOS[@]}" | grep -qx blvm; then
-            echo "ERROR: deterministic verification failed: ${FAILED_REPOS[*]}"
-            exit 1
-          fi
-          if [ ${#FAILED_REPOS[@]} -gt 0 ]; then
-            echo "⚠️  Optional deterministic mismatch: ${FAILED_REPOS[*]}"
-          fi
-          echo "✅ blvm deterministic build verified (base variant)"
-        env:
-          PARENT_DIR: ${{ github.workspace }}
-          RUSTFLAGS: "-C debuginfo=0"
-      
+
       # Turns every feature on at once, which node CI does not. A failure stops the release.
+      # Uses default [profile.test] (leaving target/release untouched) and 4 test threads.
       - name: Run tests
         run: |
           # Without pipefail the `| tee` hides cargo failures and this gate never fails.
@@ -835,7 +915,7 @@ jobs:
               FEATURES=$(cargo metadata --no-deps --format-version 1 \
                 | python3 -c 'import json,sys; print(",".join(sorted(f for f in json.load(sys.stdin)["packages"][0]["features"] if f != "default")))')
               echo "Features: ${FEATURES}"
-              if ! cargo build --release --features "${FEATURES}" --tests 2>&1 | tee /tmp/${repo}-test-build.log; then
+              if ! cargo build --features "${FEATURES}" --tests 2>&1 | tee /tmp/${repo}-test-build.log; then
                 echo "❌ Test compilation failed in $repo"
                 tail -100 /tmp/${repo}-test-build.log || true
                 FAILED_REPOS+=("$repo")
@@ -846,7 +926,7 @@ jobs:
               echo "✅ Tests compiled successfully for $repo"
               echo "Running tests..."
               
-              if timeout 1800 cargo test --release --features "${FEATURES}" --lib --bins --tests -- --test-threads=1 --skip test_handle_incoming_wire_tcp_enqueues_pkgtxn 2>&1 | tee /tmp/${repo}-test_output.log; then
+              if timeout 1800 cargo test --features "${FEATURES}" --lib --bins --tests -- --test-threads=4 --skip test_handle_incoming_wire_tcp_enqueues_pkgtxn 2>&1 | tee /tmp/${repo}-test_output.log; then
                 echo "✅ Tests passed for $repo"
               else
                 EXIT_CODE=$?
@@ -876,80 +956,6 @@ jobs:
           CI: true
           GITHUB_ACTIONS: true
           RUSTFLAGS: "-C debuginfo=0"
-
-      # Experimental builds overwrite target/release; rebuild each variant before collect.
-      - name: Rebuild base variant for artifact collection
-        run: |
-          chmod +x blvm/scripts/rebuild-for-release.sh
-          export RELEASE_PLATFORM="${{ inputs.platform }}"
-          blvm/scripts/rebuild-for-release.sh base "${{ github.workspace }}"
-        env:
-          RUSTFLAGS: "-C debuginfo=0"
-
-      - name: Build Linux aarch64 release binary
-        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
-        run: |
-          cd blvm
-          chmod +x scripts/ci-build-aarch64.sh
-          scripts/ci-build-aarch64.sh "${GITHUB_WORKSPACE}/blvm/target" "${{ needs.determine-version.outputs.version_number }}"
-        env:
-          RUSTFLAGS: "-C debuginfo=0"
-
-      # Static musl binaries are the maintainer rebuild target. A miss here
-      # does not replace the glibc aarch64 binary, which still aborts the release.
-      - name: Build Linux x86_64 static musl binary
-        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
-        continue-on-error: true
-        run: |
-          cd blvm
-          bash scripts/ci-build-musl.sh "${GITHUB_WORKSPACE}/blvm/target-musl" "${{ needs.determine-version.outputs.version_number }}" x86_64
-        env:
-          RUSTFLAGS: "-C debuginfo=0"
-
-      - name: Build Linux aarch64 static musl binary
-        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
-        continue-on-error: true
-        run: |
-          cd blvm
-          bash scripts/ci-build-musl.sh "${GITHUB_WORKSPACE}/blvm/target-musl" "${{ needs.determine-version.outputs.version_number }}" aarch64
-        env:
-          RUSTFLAGS: "-C debuginfo=0"
-      
-      - name: Collect artifacts (base variant)
-        run: |
-          PLATFORM_FLAG=""
-          if [ "${{ inputs.platform }}" = "linux" ] || [ "${{ inputs.platform }}" = "both" ] || [ "${{ github.event_name }}" = "push" ]; then
-            PLATFORM_FLAG="${PLATFORM_FLAG} linux-x86_64 linux-aarch64"
-          fi
-          if [ "${{ inputs.platform }}" = "windows" ] || [ "${{ inputs.platform }}" = "both" ] || [ "${{ github.event_name }}" = "push" ]; then
-            PLATFORM_FLAG="${PLATFORM_FLAG} windows-x86_64"
-          fi
-          
-          for platform in $PLATFORM_FLAG; do
-            blvm/scripts/collect-artifacts.sh $platform base
-          done
-
-      - name: Rebuild experimental variant for artifact collection
-        run: |
-          chmod +x blvm/scripts/rebuild-for-release.sh
-          export RELEASE_PLATFORM="${{ inputs.platform }}"
-          blvm/scripts/rebuild-for-release.sh experimental "${{ github.workspace }}"
-        env:
-          RUSTFLAGS: "-C debuginfo=0"
-      
-      - name: Collect artifacts (experimental variant)
-        run: |
-          PLATFORM_FLAG=""
-          if [ "${{ inputs.platform }}" = "linux" ] || [ "${{ inputs.platform }}" = "both" ] || [ "${{ github.event_name }}" = "push" ]; then
-            PLATFORM_FLAG="${PLATFORM_FLAG} linux-x86_64"
-          fi
-          if [ "${{ inputs.platform }}" = "windows" ] || [ "${{ inputs.platform }}" = "both" ] || [ "${{ github.event_name }}" = "push" ]; then
-            PLATFORM_FLAG="${PLATFORM_FLAG} windows-x86_64"
-          fi
-          
-          for platform in $PLATFORM_FLAG; do
-            blvm/scripts/collect-artifacts.sh $platform experimental
-          done
       
       - name: Create release package
         run: |
@@ -974,6 +980,7 @@ jobs:
           blvm/scripts/package-linux-releases.sh "$V" "${{ github.workspace }}"
         env:
           RUSTFLAGS: "-C debuginfo=0"
+          SKIP_REBUILD: "1"
       
       - name: Verify versions
         run: |
