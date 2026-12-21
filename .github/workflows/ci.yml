@@ -49,7 +49,9 @@ env:
   CARGO_INCREMENTAL: '0'
   # librocksdb-sys reads NUM_JOBS. Unset, one cc1plus starts per core.
   NUM_JOBS: ${{ vars.BLVM_CARGO_BUILD_JOBS || '4' }}
-  BLVM_BUILD_TARGET: /tmp/gh-blvm-build/${{ github.run_id }}/target
+  # Runner work dirs sit on the large disk. /tmp on thoth is an 8G tmpfs; a
+  # target there filled it while the disk guard still saw hundreds of GB free on /.
+  BLVM_BUILD_TARGET: ${{ github.workspace }}/.build/${{ github.run_id }}/target
 
 jobs:
   setup:
@@ -67,14 +69,14 @@ jobs:
       - name: Emergency pre-flight disk cleanup
         run: |
           df -h /
-          if [ -d /tmp/gh-blvm-build ]; then
-            find /tmp/gh-blvm-build -mindepth 1 -maxdepth 1 -type d \
+          if [ -d ${{ github.workspace }}/.build ]; then
+            find ${{ github.workspace }}/.build -mindepth 1 -maxdepth 1 -type d \
               -not -name "${{ github.run_id }}" \
               -mmin +60 \
               -exec rm -rf {} + 2>/dev/null || true
-            USED=$(du -sb /tmp/gh-blvm-build 2>/dev/null | cut -f1 || echo 0)
+            USED=$(du -sb ${{ github.workspace }}/.build 2>/dev/null | cut -f1 || echo 0)
             if [ "$USED" -gt 53687091200 ]; then
-              find /tmp/gh-blvm-build -mindepth 1 -maxdepth 1 -type d \
+              find ${{ github.workspace }}/.build -mindepth 1 -maxdepth 1 -type d \
                 -not -name "${{ github.run_id }}" \
                 -exec rm -rf {} + 2>/dev/null || true
             fi
@@ -215,7 +217,7 @@ jobs:
         if: failure()
         run: |
           df -h /
-          du -sh /tmp/gh-blvm-build/* 2>/dev/null | sort -rh | head -10
+          du -sh ${{ github.workspace }}/.build/* 2>/dev/null | sort -rh | head -10
 
       - name: Clean test executables and stale run dirs
         if: always()
@@ -226,7 +228,7 @@ jobs:
               -delete 2>/dev/null || true
           fi
           # Other runs share this runner; only purge siblings idle for over 60 min (same guard as setup).
-          find /tmp/gh-blvm-build -mindepth 1 -maxdepth 1 -type d \
+          find ${{ github.workspace }}/.build -mindepth 1 -maxdepth 1 -type d \
             -not -name "${{ github.run_id }}" \
             -mmin +60 \
             -exec rm -rf {} + 2>/dev/null || true
@@ -1636,7 +1638,7 @@ jobs:
     steps:
       - name: Delete this run CI target dir
         run: |
-          RUN_DIR="/tmp/gh-blvm-build/${{ github.run_id }}"
+          RUN_DIR="${{ github.workspace }}/.build/${{ github.run_id }}"
           if [ -d "$RUN_DIR" ]; then
             echo "Removing $RUN_DIR ($(du -sh "$RUN_DIR" 2>/dev/null | cut -f1))"
             rm -rf "$RUN_DIR"
