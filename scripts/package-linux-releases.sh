@@ -88,7 +88,7 @@ for pkg in \
   "${ART}/blvm-${VERSION}-x86_64.pkg.tar.gz" \
   "${ART}/blvm-${VERSION}-aarch64.pkg.tar.gz"
 do
-  if [ -f "$pkg" ] && ! tar -tzf "$pkg" | grep -qx '.PKGINFO'; then
+  if [ -f "$pkg" ] && ! tar -tzf "$pkg" .PKGINFO >/dev/null 2>&1; then
     echo "ERROR: ${pkg} is missing .PKGINFO" >&2
     missing=1
   fi
