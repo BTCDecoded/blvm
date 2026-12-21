@@ -7,14 +7,24 @@
 # into the binary differs and the hash will not match. Keep this the only place
 # that edits the version so CI and local rebuilds cannot drift.
 #
-# Usage: release-bump-version.sh <VERSION>   (run from the blvm repo root)
+# Usage: release-bump-version.sh <VERSION>
+# The Official Release and prerelease jobs invoke this as
+# `bash blvm/scripts/release-bump-version.sh` from the Actions workspace, which
+# can also contain a leftover blvm Cargo.toml at the workspace root. Always edit
+# the tree that contains this script, not the caller's cwd.
 set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
 
 VERSION="${1:?VERSION required (e.g. 0.1.42)}"
 if ! echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
   echo "❌ Invalid version: ${VERSION}" >&2
   exit 1
 fi
+
+NAME=$(grep -A 5 '^\[package\]' Cargo.toml | grep '^name = ' | head -1 | sed -E 's/^name = "([^"]+)".*/\1/')
+[ "$NAME" = "blvm" ] || { echo "❌ release-bump-version.sh must stamp the blvm package, found '${NAME}' in ${ROOT}" >&2; exit 1; }
 
 awk -v ver="$VERSION" '
   BEGIN { in_package = 0 }

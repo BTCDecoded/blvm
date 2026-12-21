@@ -4,6 +4,50 @@ Each section is the commits since the previous tag, the linked crate versions fr
 
 ## [Unreleased]
 
+Previous tag: v0.3.0-rc.8
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.3.52
+- `blvm-consensus` 0.1.103
+- `blvm-protocol` 0.1.63
+- `blvm-sdk` 0.1.34
+- `blvm-primitives` 0.1.49
+- `blvm-secp256k1` 0.1.26
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- None in this range.
+
+### Fixes
+
+- fix(release): stamp the blvm tree that contains the bump script ([cf1e54876443](https://github.com/BTCDecoded/blvm/commit/cf1e54876443da59536dd45b1ff806fd45df0236))
+
+### Internal
+
+- None in this range.
+
+## [0.3.0-rc.8] - 2026-12-21
+
 Previous tag: v0.3.0-rc.7
 DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
@@ -11,12 +55,12 @@ DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
 Versions read from `Cargo.lock` at this revision.
 
-- `blvm-node` 0.3.43
-- `blvm-consensus` 0.1.100
+- `blvm-node` 0.3.52
+- `blvm-consensus` 0.1.103
 - `blvm-protocol` 0.1.63
-- `blvm-sdk` 0.1.33
+- `blvm-sdk` 0.1.34
 - `blvm-primitives` 0.1.49
-- `blvm-secp256k1` 0.1.25
+- `blvm-secp256k1` 0.1.26
 
 ### Checksums
 
@@ -41,10 +85,18 @@ Versions read from `Cargo.lock` at this revision.
 ### Fixes
 
 - fix(release): ship installable packages and the versioned GHCR image ([b481eaf1fe86](https://github.com/BTCDecoded/blvm/commit/b481eaf1fe86a4b8a5f64fc4e6dbf614f004c33a))
+- fix(ci): restore release notes and crate publish checks ([ab266e5bbe9b](https://github.com/BTCDecoded/blvm/commit/ab266e5bbe9b9e36bb0ec803f34a28c964cfdc6c))
+- fix(release): write the SDK lockfile before the locked build ([3fdf05c451da](https://github.com/BTCDecoded/blvm/commit/3fdf05c451da90af65f3e2c90e9985ff8912e9d0))
+- fix(release): avoid pipefail SIGPIPE in .PKGINFO check and refresh minimal direct deps ([e51d1791cfbe](https://github.com/BTCDecoded/blvm/commit/e51d1791cfbe129005fd9baad39bed74bbc24a2b))
 
 ### Internal
 
 - docs: say the default build compiles rocksdb ([9b7e9611e518](https://github.com/BTCDecoded/blvm/commit/9b7e9611e518710c0c0719660333857aafbe4e67))
+- ci: read skip tokens from the full merge range [skip_release] ([0285f34d051f](https://github.com/BTCDecoded/blvm/commit/0285f34d051f3eef4597f9fb55f5a6429ac8d229))
+- ci: write the merge commit messages into the skip-token bundle [skip_release] ([22864e53aec4](https://github.com/BTCDecoded/blvm/commit/22864e53aec4732b278fd36c7fbc5bb9b5667565))
+- chore(deps): lock node 0.3.50, sdk 0.1.34, and consensus 0.1.103 ([520c22432efe](https://github.com/BTCDecoded/blvm/commit/520c22432efea7f461d068e26e8775edf628911c))
+- chore(deps): lock blvm-node 0.3.52 for v0.3.0-rc.8 ([134aba626ea5](https://github.com/BTCDecoded/blvm/commit/134aba626ea529c136b39323d284b44b7e642ac7))
+- perf(release): eliminate redundant variant rebuilds, raise CARGO_BUILD_JOBS to 6, and use test profile ([e0d6691a5edd](https://github.com/BTCDecoded/blvm/commit/e0d6691a5edd542bc149ab149acef18128e06d89))
 
 ## [0.3.0-rc.7] - 2026-12-18
 
