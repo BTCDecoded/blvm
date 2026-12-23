@@ -834,10 +834,11 @@ fn resolve_rpc_addr(
 
 fn find_config_file(cli_config: &Option<PathBuf>) -> Option<PathBuf> {
     // 1. CLI-specified config file (highest priority)
-    if let Some(path) = cli_config
-        && path.exists()
-    {
-        return Some(path.clone());
+    if let Some(path) = cli_config {
+        if path.exists() {
+            return Some(path.clone());
+        }
+        return None;
     }
 
     // 2. Current directory
@@ -1423,12 +1424,8 @@ fn apply_cli_advanced_config(config: &mut NodeConfig, advanced: &AdvancedConfig)
     // AssumeUTXO: -assumeutxo=<64-char block hash>
     if let Some(ref val) = advanced.assumeutxo {
         if val.len() == 64 && val.chars().all(|c| c.is_ascii_hexdigit()) {
-            if let Ok(hash_bytes) = hex::decode(val)
-                && hash_bytes.len() == 32
-            {
-                let mut arr = [0u8; 32];
-                arr.copy_from_slice(&hash_bytes);
-                config.assumeutxo_blockhash = Some(arr);
+            if let Ok(hash) = blvm_node::config::assume_valid_hash_from_display_hex(val) {
+                config.assumeutxo_blockhash = Some(hash);
                 info!(
                     "AssumeUTXO: will attempt to load snapshot at block hash {}",
                     val
@@ -1971,6 +1968,9 @@ fn write_config_replacing(path: &Path, content: &str) -> Result<()> {
         let mut file = std::fs::File::create(&tmp_path)?;
         file.write_all(content.as_bytes())?;
         file.sync_all()?;
+        if let Ok(meta) = std::fs::metadata(path) {
+            let _ = std::fs::set_permissions(&tmp_path, meta.permissions());
+        }
         std::fs::rename(&tmp_path, path)?;
         Ok(())
     })();
@@ -1983,9 +1983,13 @@ fn write_config_replacing(path: &Path, content: &str) -> Result<()> {
 /// Set config value(s) in the config file. Supports dotted keys for primary and module config.
 /// Examples: storage.data_dir=./data, modules.blvm-stratum-v2.listen_addr=0.0.0.1:3333
 fn handle_config_set(cli_config: &Option<PathBuf>, assignments: &[String]) -> Result<()> {
-    let config_path = find_config_file(cli_config)
-        .or_else(|| Some(PathBuf::from("./blvm.toml")))
-        .ok_or_else(|| anyhow::anyhow!("No config file path"))?;
+    let config_path = if let Some(path) = cli_config {
+        path.clone()
+    } else {
+        find_config_file(cli_config)
+            .or_else(|| Some(PathBuf::from("./blvm.toml")))
+            .ok_or_else(|| anyhow::anyhow!("No config file path"))?
+    };
 
     let mut content = if config_path.exists() {
         std::fs::read_to_string(&config_path).context("Failed to read config file")?
@@ -2423,6 +2427,24 @@ mod tests {
             body, updated,
             "a failed config set must leave protocol_version readable"
         );
+    }
+
+    #[test]
+    fn config_set_with_missing_cli_path_writes_that_path() {
+        let dir = std::env::temp_dir().join(format!("blvm-cfg-set-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let cfg = dir.join("custom.toml");
+        handle_config_set(&Some(cfg.clone()), &["rpc_addr=127.0.0.1:8332".to_string()])
+            .expect("missing --config path is created");
+        let body = std::fs::read_to_string(&cfg).unwrap();
+        assert!(body.contains("8332"), "body={body}");
+        let fallback = dir.join("blvm.toml");
+        assert!(
+            !fallback.exists(),
+            "config set --config must not write ./blvm.toml"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Configs a fresh install actually starts from. `enabled = false` here is how
