@@ -4,6 +4,51 @@ Each section is the commits since the previous tag, the linked crate versions fr
 
 ## [Unreleased]
 
+Previous tag: v0.3.0-rc.10
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.3.52
+- `blvm-consensus` 0.1.103
+- `blvm-protocol` 0.1.63
+- `blvm-sdk` 0.1.34
+- `blvm-primitives` 0.1.49
+- `blvm-secp256k1` 0.1.26
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- None in this range.
+
+### Fixes
+
+- fix(cli): honor missing --config, AssumeUTXO byte order, and config mode ([d8adc3285567](https://github.com/BTCDecoded/blvm/commit/d8adc328556780f239fea3b511411fe1d0e9cb44))
+- fix(cli): write config set to the --config path ([86ddf05e688f](https://github.com/BTCDecoded/blvm/commit/86ddf05e688f8ff6e0c72ffd30b69eda44aa6c18))
+
+### Internal
+
+- None in this range.
+
+## [0.3.0-rc.10] - 2026-12-21
+
 Previous tag: v0.3.0-rc.9
 DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
@@ -45,6 +90,7 @@ Versions read from `Cargo.lock` at this revision.
 ### Internal
 
 - ci(release): stop the extra test compile and keep targets off tmpfs ([0f2b6c0ec27e](https://github.com/BTCDecoded/blvm/commit/0f2b6c0ec27eacaacb03a812d57ba7e8415ed537))
+- docs(release): accumulate the v0.3.0-rc.9 notes section ([fa062de82b96](https://github.com/BTCDecoded/blvm/commit/fa062de82b96eef5dad1c2ad8e0ff68f772401cf))
 
 ## [0.3.0-rc.9] - 2026-12-21
 
