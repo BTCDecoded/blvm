@@ -834,10 +834,11 @@ fn resolve_rpc_addr(
 
 fn find_config_file(cli_config: &Option<PathBuf>) -> Option<PathBuf> {
     // 1. CLI-specified config file (highest priority)
-    if let Some(path) = cli_config
-        && path.exists()
-    {
-        return Some(path.clone());
+    if let Some(path) = cli_config {
+        if path.exists() {
+            return Some(path.clone());
+        }
+        return None;
     }
 
     // 2. Current directory
@@ -1423,12 +1424,8 @@ fn apply_cli_advanced_config(config: &mut NodeConfig, advanced: &AdvancedConfig)
     // AssumeUTXO: -assumeutxo=<64-char block hash>
     if let Some(ref val) = advanced.assumeutxo {
         if val.len() == 64 && val.chars().all(|c| c.is_ascii_hexdigit()) {
-            if let Ok(hash_bytes) = hex::decode(val)
-                && hash_bytes.len() == 32
-            {
-                let mut arr = [0u8; 32];
-                arr.copy_from_slice(&hash_bytes);
-                config.assumeutxo_blockhash = Some(arr);
+            if let Ok(hash) = blvm_node::config::assume_valid_hash_from_display_hex(val) {
+                config.assumeutxo_blockhash = Some(hash);
                 info!(
                     "AssumeUTXO: will attempt to load snapshot at block hash {}",
                     val
@@ -1971,6 +1968,9 @@ fn write_config_replacing(path: &Path, content: &str) -> Result<()> {
         let mut file = std::fs::File::create(&tmp_path)?;
         file.write_all(content.as_bytes())?;
         file.sync_all()?;
+        if let Ok(meta) = std::fs::metadata(path) {
+            let _ = std::fs::set_permissions(&tmp_path, meta.permissions());
+        }
         std::fs::rename(&tmp_path, path)?;
         Ok(())
     })();
