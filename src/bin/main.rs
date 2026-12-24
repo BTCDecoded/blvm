@@ -1965,7 +1965,22 @@ fn write_config_replacing(path: &Path, content: &str) -> Result<()> {
     tmp_name.push(".tmp");
     let tmp_path = parent.join(tmp_name);
     let write_result = (|| -> std::io::Result<()> {
-        let mut file = std::fs::File::create(&tmp_path)?;
+        let mut file = {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .create(true)
+                    .truncate(true)
+                    .mode(0o600)
+                    .open(&tmp_path)?
+            }
+            #[cfg(not(unix))]
+            {
+                std::fs::File::create(&tmp_path)?
+            }
+        };
         file.write_all(content.as_bytes())?;
         file.sync_all()?;
         if let Ok(meta) = std::fs::metadata(path) {
