@@ -610,10 +610,12 @@ dependencies = [
 
 [[package]]
 name = "blvm-secp521r1"
-version = "0.1.2"
+version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "acb94280fead67f2cb5ce5da179cb997ef11545924da78eec78ed4dd4488664f"
+checksum = "ba6c403d19489d3c3ebc16bf8c834d057bc699401f7aeaf0f2d6852e7abd0ed6"
 dependencies = [
+ "libloading",
+ "miniz_oxide",
  "sha2 0.10.9",
  "sha3",
  "subtle",
