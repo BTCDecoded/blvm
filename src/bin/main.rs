@@ -1983,9 +1983,6 @@ fn write_config_replacing(path: &Path, content: &str) -> Result<()> {
         };
         file.write_all(content.as_bytes())?;
         file.sync_all()?;
-        if let Ok(meta) = std::fs::metadata(path) {
-            let _ = std::fs::set_permissions(&tmp_path, meta.permissions());
-        }
         std::fs::rename(&tmp_path, path)?;
         Ok(())
     })();
@@ -2442,6 +2439,18 @@ mod tests {
             body, updated,
             "a failed config set must leave protocol_version readable"
         );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(&cfg, &updated).unwrap();
+            std::fs::set_permissions(&cfg, std::fs::Permissions::from_mode(0o644)).unwrap();
+            handle_config_set(&Some(cfg.clone()), &["rpc_addr=127.0.0.1:8334".to_string()])
+                .expect("config set after widening the dest mode");
+            let mode = std::fs::metadata(&cfg).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600, "config set must keep the replacement at 0600");
+            let _ = std::fs::remove_dir_all(&dir);
+        }
     }
 
     #[test]
