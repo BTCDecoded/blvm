@@ -40,10 +40,15 @@ create_release_notes() {
     esac
     mkdir -p "$ARTIFACTS_DIR"
     python3 "${SCRIPT_DIR}/release/build_release_notes.py" --accumulate --repo "${COMMONS_DIR}"
-    python3 "${SCRIPT_DIR}/release/build_release_notes.py" \
-        --repo "${COMMONS_DIR}" \
-        --body "${VERSION_TAG}" \
+    notes_args=(
+        --repo "${COMMONS_DIR}"
+        --body "${VERSION_TAG}"
         --body-out "$notes_file"
+    )
+    if [ -f "${ARTIFACTS_DIR}/checksums.sha256" ]; then
+        notes_args+=(--checksums "${ARTIFACTS_DIR}/checksums.sha256")
+    fi
+    python3 "${SCRIPT_DIR}/release/build_release_notes.py" "${notes_args[@]}"
     log_success "Created release notes: ${notes_file}"
 }
 

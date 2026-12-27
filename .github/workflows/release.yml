@@ -800,6 +800,18 @@ jobs:
             cp -f "${GITHUB_WORKSPACE}/blvm/target/x86_64-pc-windows-gnu/release/blvm.exe" "${ART}/blvm-${V}-windows-x86_64.exe"
           fi
 
+      - name: Build minimal archives
+        if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || inputs.platform == 'windows' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
+        run: |
+          cd blvm
+          chmod +x scripts/release/build-minimal-archives.sh scripts/release/package-minimal.sh scripts/release/check-minimal-deps.sh
+          export VERSION_TAG="${{ needs.determine-version.outputs.version_tag }}"
+          export CARGO_TARGET_DIR="${GITHUB_WORKSPACE}/blvm/target-minimal"
+          bash scripts/release/build-minimal-archives.sh
+          cp -f blvm-mainnet-ibd.toml.example artifacts/
+          cp -f scripts/start-ibd-mainnet.sh artifacts/
+          chmod +x artifacts/start-ibd-mainnet.sh
+
       - name: Build experimental variant (Linux) - Optimized (using published crates)
         if: ${{ inputs.platform == 'linux' || inputs.platform == 'both' || (github.event_name == 'push' && (inputs.platform == '' || inputs.platform == 'both')) }}
         run: |
@@ -934,6 +946,18 @@ jobs:
           GITHUB_ACTIONS: true
           RUSTFLAGS: "-C debuginfo=0"
       
+      - name: Clone linked crates for release notes
+        run: |
+          set -euo pipefail
+          mkdir -p blvm/.notes-siblings
+          for repo in blvm-node blvm-consensus blvm-protocol blvm-sdk blvm-primitives blvm-secp256k1 blvm-spec-lock; do
+            if [ -d "${GITHUB_WORKSPACE}/${repo}/.git" ]; then
+              git -C "${GITHUB_WORKSPACE}/${repo}" fetch --tags
+            elif [ ! -d "blvm/.notes-siblings/${repo}/.git" ]; then
+              git clone --tags "https://github.com/BTCDecoded/${repo}.git" "blvm/.notes-siblings/${repo}"
+            fi
+          done
+
       - name: Create release package
         run: |
           blvm/scripts/create-release.sh ${{ needs.determine-version.outputs.version_tag }}
@@ -980,6 +1004,8 @@ jobs:
               if git rev-parse "$VERSION_TAG" >/dev/null 2>&1; then
                 echo "⚠️  Tag ${VERSION_TAG} already exists in ${repo}, skipping..."
               else
+                git config user.email "ci@btcdecoded.com"
+                git config user.name "BLVM CI"
                 # Create and push tag
                 git tag -a "$VERSION_TAG" -m "Release ${VERSION_TAG}" || {
                   echo "⚠️  Failed to create tag in ${repo}"
@@ -1063,8 +1089,12 @@ jobs:
           for f in \
             "blvm/artifacts/blvm-${tag}-"*.tar.gz \
             "blvm/artifacts/blvm-${tag}-"*.zip \
+            "blvm/artifacts/blvm-minimal-${tag}-"*.tar.gz \
+            "blvm/artifacts/blvm-minimal-${tag}-"*.zip \
             "blvm/artifacts/blvm-experimental-${tag}-"*.tar.gz \
             "blvm/artifacts/blvm-experimental-${tag}-"*.zip \
+            blvm/artifacts/start-ibd-mainnet.sh \
+            blvm/artifacts/blvm-mainnet-ibd.toml.example \
             "blvm/artifacts/blvm-${ver}-linux-x86_64" \
             "blvm/artifacts/blvm-${ver}-linux-aarch64" \
             "blvm/artifacts/blvm-${ver}-windows-x86_64.exe" \
@@ -1084,12 +1114,39 @@ jobs:
           done
           find "$dest" -type f -print
 
+      - name: Put release checksums in the GitHub notes
+        working-directory: blvm
+        run: |
+          set -euo pipefail
+          # Keep artifacts/RELEASE_NOTES.md unchanged: checksums.sha256 already
+          # hashes that file. The GitHub body is a separate copy.
+          python3 scripts/release/build_release_notes.py \
+            --repo . \
+            --body "${{ needs.determine-version.outputs.version_tag }}" \
+            --checksums artifacts/checksums.sha256 \
+            --body-out artifacts/RELEASE_NOTES.github.md
+          test -s artifacts/RELEASE_NOTES.github.md
+
+      - name: Remove leftover draft release
+        env:
+          GITHUB_TOKEN: ${{ secrets.REPO_ACCESS_TOKEN }}
+          TAG: ${{ needs.determine-version.outputs.version_tag }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/releases" \
+            --jq ".[] | select(.tag_name == \"${TAG}\" and .draft == true) | .id" \
+            | while read -r id; do
+                [ -n "$id" ] || continue
+                echo "Deleting leftover draft release ${id} for ${TAG}"
+                gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}"
+              done
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ needs.determine-version.outputs.version_tag }}
           name: blvm ${{ needs.determine-version.outputs.version_tag }}
-          body_path: blvm/artifacts/RELEASE_NOTES.md
+          body_path: blvm/artifacts/RELEASE_NOTES.github.md
           files: blvm/artifacts/upload/*
           draft: false
           prerelease: ${{ contains(needs.determine-version.outputs.version_tag, '-rc.') || contains(needs.determine-version.outputs.version_tag, '-beta.') }}

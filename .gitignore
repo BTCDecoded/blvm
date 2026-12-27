@@ -31,6 +31,9 @@ data/
 # Local Cargo overrides
 .cargo/config.toml
 
+# Sibling clones used only while compiling release notes
+.notes-siblings/
+
 # Editor files
 .vscode/
 .idea/
