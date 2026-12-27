@@ -1029,6 +1029,16 @@ jobs:
             echo "✅ Created and pushed tag ${VERSION_TAG}"
           fi
 
+      - name: Clone linked crates for release notes
+        run: |
+          set -euo pipefail
+          mkdir -p .notes-siblings
+          for repo in blvm-node blvm-consensus blvm-protocol blvm-sdk blvm-primitives blvm-secp256k1 blvm-spec-lock; do
+            if [ ! -d ".notes-siblings/${repo}/.git" ]; then
+              git clone --tags "https://github.com/BTCDecoded/${repo}.git" ".notes-siblings/${repo}"
+            fi
+          done
+
       - name: Compile release notes
         env:
           VERSION_TAG: ${{ steps.version.outputs.version_tag }}
@@ -1041,8 +1051,11 @@ jobs:
           python3 scripts/release/build_release_notes.py \
             --repo "${GITHUB_WORKSPACE}" \
             --body "${VERSION_TAG}" \
+            --checksums checksums.sha256 \
             --body-out release-notes.md
           test -s release-notes.md
+          # release-notes.md is the GitHub body. The hashed artifact notes stay
+          # as compiled before checksum injection.
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@26994186c0ac3ef5cae75ac16aa32e8153525f77

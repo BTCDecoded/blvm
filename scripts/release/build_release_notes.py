@@ -2,9 +2,12 @@
 """Accumulate project release notes from git tags.
 
 Each project tag gets one section: commits in this repository since the
-previous tag, crate versions from Cargo.lock at that tag, and checksums when
+previous tag, commits in each linked crate between the versions locked at
+those tags, crate versions from Cargo.lock at that tag, and checksums when
 the tag has them. A later run leaves a published section as it was and
 rewrites only Unreleased. The advisory record is not copied into the notes.
+The GitHub release body can replace the checksum placeholder with the
+staged checksums.sha256 from that release.
 """
 
 from __future__ import annotations
@@ -37,7 +40,8 @@ def classify(repo_name: str, subject: str, files: list[str]) -> str:
         return "consensus"
     if any(word in lower for word in ("rustsec", "security", "secret", "auth", "dos")):
         return "security"
-    if lower.startswith("feat!") or "breaking" in lower:
+    bang = subject.split(":", 1)[0]
+    if bang.endswith("!") or lower.startswith("feat!") or "breaking" in lower:
         return "breaking"
     if lower.startswith("feat"):
         return "features"
@@ -142,7 +146,7 @@ def render(
 
 HEADER = """# BLVM release notes
 
-Each section is the commits since the previous tag, the linked crate versions from `Cargo.lock`, and checksums when the tag has them. Unreleased is rewritten from commits after the latest tag. A published section is left as it was.
+Each section is the commits since the previous tag, the linked crate commits between the versions locked at those tags, the linked crate versions from `Cargo.lock`, and checksums when the tag has them. Unreleased is rewritten from commits after the latest tag. A published section is left as it was.
 """
 
 PROJECT_TAG = re.compile(r"^v(?:0\.[2-9]\.|[1-9])")
@@ -224,6 +228,83 @@ def show_file(repo: Path, rev: str, path: str) -> str | None:
         return None
 
 
+def sibling_checkout(repo: Path, name: str) -> Path | None:
+    repo = repo.resolve()
+    for candidate in (
+        repo / name,
+        repo.parent / name,
+        repo / ".notes-siblings" / name,
+    ):
+        if (candidate / ".git").exists():
+            return candidate
+    return None
+
+
+def crate_ref(sib: Path, version: str) -> str | None:
+    for ref in (f"v{version}", version):
+        try:
+            git(sib, "rev-parse", "--verify", f"{ref}^{{commit}}", quiet=True)
+            return ref
+        except subprocess.CalledProcessError:
+            continue
+    return None
+
+
+def empty_buckets() -> dict[str, list[str]]:
+    return {key: [] for key in ("consensus", "breaking", "security", "features", "fixes", "internal")}
+
+
+def collect_linked_changes(
+    repo: Path,
+    prev_lock: str | None,
+    lock_text: str | None,
+) -> dict[str, list[str]]:
+    buckets = empty_buckets()
+    prev_vers = lock_versions(prev_lock or "")
+    vers = lock_versions(lock_text or "")
+    for name in LINKED:
+        current = vers.get(name)
+        if not current:
+            continue
+        previous = prev_vers.get(name)
+        if previous == current:
+            continue
+        sib = sibling_checkout(repo, name)
+        if sib is None:
+            continue
+        new_ref = crate_ref(sib, current)
+        if new_ref is None:
+            continue
+        if previous:
+            old_ref = crate_ref(sib, previous)
+            revision = f"{old_ref}..{new_ref}" if old_ref else new_ref
+        else:
+            revision = new_ref
+        part = collect_range(sib, revision)
+        for key, rows in part.items():
+            for row in rows:
+                buckets[key].append(row.replace("- ", f"- {name}: ", 1))
+    return buckets
+
+
+def merge_buckets(
+    left: dict[str, list[str]],
+    right: dict[str, list[str]],
+) -> dict[str, list[str]]:
+    merged = empty_buckets()
+    for key in merged:
+        merged[key] = list(left.get(key, [])) + list(right.get(key, []))
+    return merged
+
+
+def apply_artifact_checksums(body: str, checksums: str) -> str:
+    placeholder = "### Checksums\n\n- No checksum file at this revision.\n"
+    filled = "### Checksums\n\n```\n" + checksums.strip() + "\n```\n"
+    if placeholder in body:
+        return body.replace(placeholder, filled, 1)
+    return body
+
+
 def section_body(
     repo: Path,
     revision: str,
@@ -231,8 +312,10 @@ def section_body(
     lock_text: str | None,
     checksums: str | None,
     differential: str,
+    prev_lock: str | None = None,
 ) -> str:
-    buckets = collect_range(repo, revision) if previous else {key: [] for key in ("consensus", "breaking", "security", "features", "fixes", "internal")}
+    buckets = collect_range(repo, revision) if previous else empty_buckets()
+    buckets = merge_buckets(buckets, collect_linked_changes(repo, prev_lock, lock_text))
     lines = [
         f"Previous tag: {previous or 'none'}",
         f"DIFFERENTIAL_RECORD_ID: {differential}",
@@ -393,6 +476,7 @@ def accumulate(repo: Path) -> str:
             lock,
             show_file(repo, tag, sums_path),
             differential_at(repo, tag),
+            show_file(repo, prev, "Cargo.lock"),
         )
         heading = f"## [{version}] - {tag_date(repo, tag)}\n\n"
         sections[version] = heading + body
@@ -405,6 +489,7 @@ def accumulate(repo: Path) -> str:
         show_file(repo, "HEAD", "Cargo.lock"),
         None,
         differential_at(repo, "HEAD"),
+        show_file(repo, latest, "Cargo.lock") if latest else None,
     )
     sections["Unreleased"] = "## [Unreleased]\n\n" + unreleased
     return assemble(sections, order)
@@ -528,6 +613,13 @@ def self_test() -> int:
     if "kept" in pending or "0.2.0-beta.1" in pending:
         print("an unpublished tag included another release")
         return 1
+    filled = apply_artifact_checksums(
+        "## [0.3.0-rc.1]\n\n### Checksums\n\n- No checksum file at this revision.\n",
+        "abc  blvm\n",
+    )
+    if "abc  blvm" not in filled or "No checksum file" in filled:
+        print("artifact checksums did not replace the placeholder")
+        return 1
     if differential_id(None) is not None or differential_id(" \n") is not None:
         print("an empty differential record produced an id")
         return 1
@@ -575,6 +667,11 @@ def main() -> int:
         help="Write only this version's section. Accepts the tag with or without a leading v.",
     )
     parser.add_argument("--body-out", type=Path, help="Where --body writes. Defaults to stdout.")
+    parser.add_argument(
+        "--checksums",
+        type=Path,
+        help="Release checksums.sha256. With --body, replace the missing-checksum placeholder.",
+    )
     args = parser.parse_args()
     if args.self_test:
         return self_test()
@@ -585,6 +682,11 @@ def main() -> int:
             print(f"missing {notes}")
             return 1
         body = release_section(notes.read_text(), args.body)
+        if args.checksums:
+            if not args.checksums.is_file():
+                print(f"missing {args.checksums}")
+                return 1
+            body = apply_artifact_checksums(body, args.checksums.read_text())
         if args.body_out:
             args.body_out.parent.mkdir(parents=True, exist_ok=True)
             args.body_out.write_text(body)
