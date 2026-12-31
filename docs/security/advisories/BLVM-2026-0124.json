@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.6.0",
+  "id": "BLVM-2026-0124",
+  "modified": "2026-12-31T00:00:00Z",
+  "published": "2026-12-31T00:00:00Z",
+  "summary": "BLVM-2026-0118 through BLVM-2026-0121 are fixed in published blvm-node 0.4.14",
+  "details": "Correction of BLVM-2026-0118 through BLVM-2026-0121. Those files stay as published. The fixes are on origin/main, in tags from v0.1.100, and in published blvm-node 0.4.14 (tag v0.4.14, commit 24c6ec10ac8d004effb1fe603beafdf8a37498e5). Reporter credit is pending consent.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "blvm-node"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "0.4.14"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "FIX",
+      "url": "https://github.com/BTCDecoded/blvm-node/commit/9096b8414777f8718de1264ba9ac81dcd00d1dfc"
+    }
+  ],
+  "database_specific": {
+    "blvm_severity": "informational",
+    "state": "closed",
+    "report_date": null,
+    "fix_date": null,
+    "release_date": null,
+    "disclosure_date": null,
+    "fix_commit": "24c6ec10ac8d004effb1fe603beafdf8a37498e5",
+    "fixed_version": "0.4.14",
+    "release": "0.4.14",
+    "reporter": null,
+    "reporter_consent": "pending",
+    "corrects": [
+      "BLVM-2026-0118",
+      "BLVM-2026-0119",
+      "BLVM-2026-0120",
+      "BLVM-2026-0121"
+    ],
+    "blvm_crates": [
+      "blvm-node"
+    ]
+  }
+}

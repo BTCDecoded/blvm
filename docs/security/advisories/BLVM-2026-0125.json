@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.6.0",
+  "id": "BLVM-2026-0125",
+  "modified": "2026-12-31T00:00:00Z",
+  "published": "2026-12-31T00:00:00Z",
+  "summary": "Later releases contain the lock described by BLVM-2026-0122",
+  "details": "Correction of BLVM-2026-0122. That file stays as published. Later releases now contain the lock that correction described: iroh 1.0.0, hickory-proto 0.26.3, quinn-proto 0.11.19, and wasmtime 36.0.25 on the blvm lock. cargo audit reports no vulnerabilities. Reporter credit is pending consent.",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "blvm"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/BTCDecoded/blvm/blob/main/docs/security/advisories/BLVM-2026-0122.json"
+    }
+  ],
+  "database_specific": {
+    "blvm_severity": "informational",
+    "state": "closed",
+    "report_date": null,
+    "fix_date": null,
+    "release_date": null,
+    "disclosure_date": null,
+    "fix_commit": null,
+    "fixed_version": null,
+    "release": null,
+    "reporter": null,
+    "reporter_consent": "pending",
+    "corrects": [
+      "BLVM-2026-0122"
+    ],
+    "blvm_crates": [
+      "blvm",
+      "blvm-node"
+    ]
+  }
+}
