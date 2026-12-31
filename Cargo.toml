@@ -26,7 +26,6 @@ blvm-sdk = { version = "0.1", optional = true, features = ["wasm-modules"] }
 clap = { version = "=4.4.11", features = ["derive"] }
 tokio = { version = "=1.54.1", features = ["macros", "rt", "rt-multi-thread", "sync", "time", "net", "io-util", "fs", "process", "signal"] }
 tracing = "=0.1.44"
-tracing-subscriber = { version = "=0.3.20", features = ["env-filter"] }
 anyhow = "=1.0.104"
 toml = "0.8"
 serde = { version = "1.0", features = ["derive"] }

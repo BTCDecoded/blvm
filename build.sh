@@ -154,15 +154,19 @@ build_repo() {
     case "$VARIANT" in
         base)
             # Base variant: core infrastructure + production optimizations + differentiators
-            # Includes: infrastructure (sysinfo, heed3, libc), production, governance, zmq
+            # Includes: infrastructure (sysinfo, heed3, libc), production, governance
             case "$repo" in
                 blvm-consensus|blvm-protocol)
                     # Consensus and protocol layers: production only
                     features="production"
                     ;;
-                blvm-node|blvm)
-                    # Node layer: infrastructure + production + governance + zmq (differentiator)
-                    features="sysinfo,heed3,libc,production,governance,zmq"
+                blvm-node)
+                    # Node layer: infrastructure + production + governance
+                    features="sysinfo,heed3,libc,production,governance"
+                    ;;
+                blvm)
+                    # The binary has no sysinfo/libc/zmq features. Defaults already enable node sysinfo and libc.
+                    features="heed3,production,governance"
                     ;;
                 *)
                     # Other repos (blvm-sdk, blvm-commons) use default features
@@ -182,11 +186,11 @@ build_repo() {
                     ;;
                 blvm-node)
                     # All base features + all experimental features
-                    features="sysinfo,heed3,libc,production,governance,zmq,utxo-commitments,ctv,dandelion,stratum-v2,sigop,iroh,quinn"
+                    features="sysinfo,heed3,libc,production,governance,utxo-commitments,ctv,dandelion,stratum-v2,sigop,iroh,quinn"
                     ;;
                 blvm)
-                    # blvm binary inherits from blvm-node, include all features
-                    features="sysinfo,heed3,libc,production,governance,zmq,utxo-commitments,ctv,dandelion,stratum-v2,sigop,iroh,quinn"
+                    # Forward node features the binary actually declares. sysinfo and libc stay on the node.
+                    features="heed3,production,governance,utxo-commitments,ctv,dandelion,stratum-v2,sigop,iroh,quinn"
                     ;;
                 *)
                     # Other repos (blvm-sdk, blvm-commons) use default features

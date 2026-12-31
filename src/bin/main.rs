@@ -229,11 +229,10 @@ enum ConfigCommand {
     },
     /// Show configuration file path
     Path,
-    /// List deployment profiles. Named profiles other than minimal-hardened are
-    /// accepted and not applied yet.
+    /// List deployment profiles. `minimal-hardened` is the default. `local` is an overlay and is applied.
     Profiles,
     /// Set config value(s). Use dotted keys for primary and module config.
-    /// Examples: storage.data_dir=./data, modules.blvm-stratum-v2.listen_addr=0.0.0.1:3333
+    /// Examples: storage.data_dir=./data, modules.blvm-stratum-v2.listen_addr=127.0.0.1:3333
     Set {
         /// One or more key=value assignments
         #[arg(required = true, value_name = "KEY=VALUE")]
@@ -1962,7 +1961,14 @@ fn write_config_replacing(path: &Path, content: &str) -> Result<()> {
         .file_name()
         .map(|name| name.to_os_string())
         .unwrap_or_else(|| std::ffi::OsString::from("blvm.toml"));
-    tmp_name.push(".tmp");
+    tmp_name.push(format!(
+        ".{}.{}.tmp",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
     let tmp_path = parent.join(tmp_name);
     let write_result = (|| -> std::io::Result<()> {
         let mut file = {
@@ -1993,7 +1999,7 @@ fn write_config_replacing(path: &Path, content: &str) -> Result<()> {
 }
 
 /// Set config value(s) in the config file. Supports dotted keys for primary and module config.
-/// Examples: storage.data_dir=./data, modules.blvm-stratum-v2.listen_addr=0.0.0.1:3333
+/// Examples: storage.data_dir=./data, modules.blvm-stratum-v2.listen_addr=127.0.0.1:3333
 fn handle_config_set(cli_config: &Option<PathBuf>, assignments: &[String]) -> Result<()> {
     let config_path = if let Some(path) = cli_config {
         path.clone()
@@ -2045,7 +2051,15 @@ fn parse_toml_value(s: &str) -> Result<toml::Value> {
     if let Ok(i) = s.parse::<i64>() {
         return Ok(toml::Value::Integer(i));
     }
+    if (s.starts_with('"') && s.ends_with('"') && s.len() >= 2)
+        || (s.starts_with('\'') && s.ends_with('\'') && s.len() >= 2)
+    {
+        return Ok(toml::Value::String(s[1..s.len() - 1].to_string()));
+    }
     if let Ok(f) = s.parse::<f64>() {
+        if !f.is_finite() {
+            anyhow::bail!("non-finite float '{s}' is not a valid config value");
+        }
         return Ok(toml::Value::Float(f));
     }
     Ok(toml::Value::String(s.to_string()))

@@ -11,7 +11,7 @@ import statistics
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path("/mnt/data/bitcoin/blvm/docs/security")
+ROOT = Path(__file__).resolve().parents[2] / "docs" / "security"
 ADVISORIES = ROOT / "advisories"
 
 
@@ -32,6 +32,11 @@ def main() -> None:
     records = []
     for path in sorted(ADVISORIES.glob("BLVM-*.json")):
         records.append(json.loads(path.read_text()))
+    superseded: set[str] = set()
+    for record in records:
+        extra = record["database_specific"]
+        if extra.get("state") == "closed":
+            superseded.update(extra.get("corrects") or [])
     by_severity: dict[str, int] = {}
     report_to_fix = []
     fix_to_release = []
@@ -52,6 +57,8 @@ def main() -> None:
         severity = extra["blvm_severity"]
         by_severity[severity] = by_severity.get(severity, 0) + 1
         state = extra["state"]
+        if record["id"] in superseded:
+            state = "closed"
         if state == "open":
             open_count += 1
         else:
