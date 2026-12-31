@@ -4,6 +4,138 @@ Each section is the commits since the previous tag, the linked crate commits bet
 
 ## [Unreleased]
 
+Previous tag: v0.3.0-rc.16
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.4.15
+- `blvm-consensus` 0.1.118
+- `blvm-protocol` 0.1.77
+- `blvm-sdk` 0.1.39
+- `blvm-primitives` 0.1.54
+- `blvm-secp256k1` 0.1.26
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- blvm-consensus: Bump version to 0.1.111 for release [skip ci] ([9727b686b5d5](https://github.com/BTCDecoded/blvm-consensus/commit/9727b686b5d58f7a33ded7c871a1c93645f458de))
+- blvm-consensus: Bump version to 0.1.112 for release [skip ci] ([3b015c5b269f](https://github.com/BTCDecoded/blvm-consensus/commit/3b015c5b269f153d8a263a5a149ce809e3bd0268))
+- blvm-consensus: feat(block): add strict connect context and BIP30 lookup ([a2d31c37beed](https://github.com/BTCDecoded/blvm-consensus/commit/a2d31c37beed2835468bbee2cb243b8adf425571))
+- blvm-consensus: feat(block): report strict lookup misses as ContextUnavailable ([b72031a1e7a6](https://github.com/BTCDecoded/blvm-consensus/commit/b72031a1e7a6d022421e7d20ac9a2b53efc0f622))
+- blvm-consensus: Bump version to 0.1.113 for release [skip ci] ([19c8c486bd92](https://github.com/BTCDecoded/blvm-consensus/commit/19c8c486bd925b33eaceb3bfaac5cb1cc7e2cba0))
+- blvm-consensus: fix(script): charge Hashstone leaf 0xc2 SHRINCS at 250 and 1000 ([da64425b1702](https://github.com/BTCDecoded/blvm-consensus/commit/da64425b17022d0a6f75b1cafea4dc0bb4976ffd))
+- blvm-consensus: Bump version to 0.1.114 for release [skip ci] ([c5042d2d76ec](https://github.com/BTCDecoded/blvm-consensus/commit/c5042d2d76eca423b602717d95d58c97026dbf54))
+- blvm-consensus: feat(bip119): add exact bare CTV script helpers ([9ff78784ef7c](https://github.com/BTCDecoded/blvm-consensus/commit/9ff78784ef7c91f7262cf1a82dcd94416a6bb47a))
+- blvm-consensus: Bump version to 0.1.115 for release [skip ci] ([233c64343137](https://github.com/BTCDecoded/blvm-consensus/commit/233c64343137d0aa9fde655e0922c818799d8837))
+- blvm-consensus: perf(script): share large stack elements and memoize hashes ([321b851fe2ca](https://github.com/BTCDecoded/blvm-consensus/commit/321b851fe2caabfd68c0f78f053561b551e354ea))
+- blvm-consensus: Bump version to 0.1.116 for release [skip ci] ([6f8d33c9969e](https://github.com/BTCDecoded/blvm-consensus/commit/6f8d33c9969e4161c046f9320ff671f6e4f80581))
+- blvm-consensus: feat(block): export validate_block_header ([91943944aa53](https://github.com/BTCDecoded/blvm-consensus/commit/91943944aa53b698806223a6618679829366b9af))
+- blvm-consensus: Bump version to 0.1.117 for release [skip ci] ([d09b11d144f9](https://github.com/BTCDecoded/blvm-consensus/commit/d09b11d144f957677f53a5deecd1a20af9c60b3b))
+- blvm-consensus: fix(audit): drop stale cargo-audit ignores ([56810e0e884e](https://github.com/BTCDecoded/blvm-consensus/commit/56810e0e884e9d7ce472f00e8dbec2343053b915))
+- blvm-consensus: Bump version to 0.1.118 for release [skip ci] ([23c938fb2e77](https://github.com/BTCDecoded/blvm-consensus/commit/23c938fb2e771f03abff9074620384f1e3a68d8d))
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- blvm-node: feat(module): expose CTV payment context and bare CTV relay ([c79b7a31506e](https://github.com/BTCDecoded/blvm-node/commit/c79b7a31506e2de3526dc912f406013d047b34e8))
+- blvm-protocol: feat(protocol): add strict validate and connect method ([3f7c7ca262c0](https://github.com/BTCDecoded/blvm-protocol/commit/3f7c7ca262c065df6efe71ddc94d94b5701ab0bb))
+- blvm-protocol: feat(payment): append funding outpoint to PaymentProofMessage ([8dc65c8f1a9a](https://github.com/BTCDecoded/blvm-protocol/commit/8dc65c8f1a9a3a5234ab3d4f4ba05a07dee8f69c))
+- blvm-protocol: feat(protocol): add strict connect helper that returns undo ([1f37f410c62e](https://github.com/BTCDecoded/blvm-protocol/commit/1f37f410c62e9ff6699b4680b743f871892e99d2))
+- blvm-protocol: feat(connect): add undo helper that carries bip34_hash_matches ([055cb13da44c](https://github.com/BTCDecoded/blvm-protocol/commit/055cb13da44c7b7a53231d886b1ed209b0f36304))
+- blvm-primitives: feat(error): add ContextUnavailable variant ([5f2ef660753f](https://github.com/BTCDecoded/blvm-primitives/commit/5f2ef660753fb9180905a1aa423b35667dd026cf))
+
+### Fixes
+
+- fix(blvm): close config write races and record advisory corrections ([0b0d0fca0be7](https://github.com/BTCDecoded/blvm/commit/0b0d0fca0be76854a193707538ddbf5208692fe7))
+- blvm-node: fix(ibd): keep the mutable UTXO tip out of age merges ([cd71fedb7e0d](https://github.com/BTCDecoded/blvm-node/commit/cd71fedb7e0d21bb61d6992251e11085f5b8473e))
+- blvm-node: fix(node): persist BIP157 filters in the coverage suite ([27fb7a98da50](https://github.com/BTCDecoded/blvm-node/commit/27fb7a98da50ca5a602ac97a5b77da932acf63c8))
+- blvm-node: fix(node): enforce BIP30 on disk reorgs ([2ff70f29becc](https://github.com/BTCDecoded/blvm-node/commit/2ff70f29becc563b60d467c492dbdf2e583d59d8))
+- blvm-node: fix(node): gate pre-handshake P2P and isolate AssumeUTXO background IBD ([c4bf40acf36e](https://github.com/BTCDecoded/blvm-node/commit/c4bf40acf36e7b873142954f765c248120bd64f8))
+- blvm-node: fix(node): bound UTXO serving, header clocks, and getdata ([aecafe42e036](https://github.com/BTCDecoded/blvm-node/commit/aecafe42e036eeb6e26185ceb387ff92434cb688))
+- blvm-node: fix(node): serve UTXO proofs without new NetworkMessage variants ([bdca0c595237](https://github.com/BTCDecoded/blvm-node/commit/bdca0c5952377ea7faab08b37f68cf0f2c61f3b8))
+- blvm-node: fix(node): resume the IBD MuHash fold from the sealed commit ([580ac1a7eefa](https://github.com/BTCDecoded/blvm-node/commit/580ac1a7eefa34dae80efa59f28537f4a84e8e24))
+- blvm-node: fix(node): bound serve-path work for inv, getdata, and getblocks ([f6ff01907f3b](https://github.com/BTCDecoded/blvm-node/commit/f6ff01907f3b5de797de3f56ced7f6bc135a489a))
+- blvm-node: fix(node): persist compact filter index, wire invalidateblock, and harden package/mining RPCs ([2b1684ba03ec](https://github.com/BTCDecoded/blvm-node/commit/2b1684ba03ecb0d056af5fe0bec1368930423aa5))
+- blvm-node: fix(node): unindex invalidated blocks, enforce bans, and align mempool RPCs ([e7865589abd4](https://github.com/BTCDecoded/blvm-node/commit/e7865589abd4112325c9d8fab1d608d5302fb75a))
+- blvm-node: fix(node): close disconnected peers, verify undo repair, and enable compact relay ([0587b3b9735b](https://github.com/BTCDecoded/blvm-node/commit/0587b3b9735b69cd7bce563fac86c1f798cabe9c))
+- blvm-node: fix(node): close gaps in disconnect, undo repair, and compact relay ([8cbfc3123dcf](https://github.com/BTCDecoded/blvm-node/commit/8cbfc3123dcfaa401466731a4c47fc77ce519c77))
+- blvm-node: fix(node): speed up compact recovery, free Iroh slots, and fix export sharding ([9d4e81ae739a](https://github.com/BTCDecoded/blvm-node/commit/9d4e81ae739a5c451515da64ef451aa0452285a5))
+- blvm-node: fix(node): supply relative-lock times in validate_block_with_context ([b833a3d653f7](https://github.com/BTCDecoded/blvm-node/commit/b833a3d653f767d3a4d7d7a15785fa0ea18d5287))
+- blvm-node: fix(node): repair module RPC forwarding and speed up reconsiderblock ([211e9c87cd4b](https://github.com/BTCDecoded/blvm-node/commit/211e9c87cd4b90e303ba3503f75166a543486340))
+- blvm-node: fix(node): handle unavailable validation context as a local failure ([a6579e6e0bc2](https://github.com/BTCDecoded/blvm-node/commit/a6579e6e0bc20a593600aac3729524be31c820b3))
+- blvm-node: fix(node): close gaps in module RPC, reconsiderblock, and package relay ([4bcfe55cc23d](https://github.com/BTCDecoded/blvm-node/commit/4bcfe55cc23d0beb2490df78b5e583544117a8b1))
+- blvm-node: fix(node): close remaining hunt 16 implementation gaps ([8fb92f082914](https://github.com/BTCDecoded/blvm-node/commit/8fb92f08291420e2a0a755f3a9240dde50e771d1))
+- blvm-node: fix(node): close hunt 17 module, mempool, RPC, and serve-path gaps ([ee4440eb2441](https://github.com/BTCDecoded/blvm-node/commit/ee4440eb2441c02ccd4a26d5c973fbb3197103dd))
+- blvm-node: fix(node): keep the message-id table cap off the public ReplayError enum ([654463bba1d5](https://github.com/BTCDecoded/blvm-node/commit/654463bba1d506bd9a16c643b856ba63bd21c339))
+- blvm-node: fix(mempool): drop the pool lock before prevout weight lookup ([622291a7cdd1](https://github.com/BTCDecoded/blvm-node/commit/622291a7cdd162706c2e480ea9919f5d46362b93))
+- blvm-node: fix(module): keep CTV payment reads on the published 0.4 IPC surface ([7feb8e856193](https://github.com/BTCDecoded/blvm-node/commit/7feb8e856193578a7a917e8a3523db7cd273c6c3))
+- blvm-node: fix(node): bound hosted streams and close the QA serve-path gaps ([2bd8a47f6e8c](https://github.com/BTCDecoded/blvm-node/commit/2bd8a47f6e8cab8ae33155d2792bfd9f702fba14))
+- blvm-protocol: fix(protocol): reject malformed P2P, payment, and UTXO-sync inputs ([90afe3b41b23](https://github.com/BTCDecoded/blvm-protocol/commit/90afe3b41b236b5532682cf0b90c7d690da9d0f6))
+- blvm-sdk: fix(sdk): drop unused mut after node IPC start takes &self ([e68d478307b7](https://github.com/BTCDecoded/blvm-sdk/commit/e68d478307b72143138d9e9b0025d7ffad504146))
+- blvm-sdk: fix(sdk): close install, wasm, psbt, and CLI correctness bugs ([2ab6a50b85df](https://github.com/BTCDecoded/blvm-sdk/commit/2ab6a50b85df9f2312a1e73fe6ca56c0de892dba))
+- blvm-sdk: fix(sdk): keep one-argument event dispatch and clear stale audit ignores ([59ad1715b81d](https://github.com/BTCDecoded/blvm-sdk/commit/59ad1715b81d6a0093c0df3beff7b2cdba8f9aaf))
+- blvm-primitives: fix(serialization): reject trailing bytes after a wire block ([2cb9b86e858e](https://github.com/BTCDecoded/blvm-primitives/commit/2cb9b86e858eb14e237db7a51633a3ba15715ab9))
+- blvm-primitives: fix(crypto): drop leftover SHA debug prints ([679f85cc63f4](https://github.com/BTCDecoded/blvm-primitives/commit/679f85cc63f418e80a1aa3c4aa415add5175af85))
+
+### Internal
+
+- ci(release): pin Cargo.lock to node 0.4.15, sdk 0.1.39, and current linked crates ([a62fe7f7544e](https://github.com/BTCDecoded/blvm/commit/a62fe7f7544e30ad254717951d7cb9030f75548d))
+- blvm-node: Bump version to 0.4.1 for release [skip ci] ([6114e2260922](https://github.com/BTCDecoded/blvm-node/commit/6114e2260922174497dd1bc29663dd6321f07ec1))
+- blvm-node: Bump version to 0.4.2 for release [skip ci] ([83372c5aa02a](https://github.com/BTCDecoded/blvm-node/commit/83372c5aa02a04a2c59b80c1dbd9ae6b8256281d))
+- blvm-node: Bump version to 0.4.3 for release [skip ci] ([9cf1c5bc4996](https://github.com/BTCDecoded/blvm-node/commit/9cf1c5bc4996b020c03c6ebf18301b7687bd5fbd))
+- blvm-node: style(test): rustfmt IBD interrupt/resume tests ([26bb3a8fbc3d](https://github.com/BTCDecoded/blvm-node/commit/26bb3a8fbc3d52cb499a3c86fdf8912a6fcb5201))
+- blvm-node: Bump version to 0.4.4 for release [skip ci] ([e9a132d74696](https://github.com/BTCDecoded/blvm-node/commit/e9a132d74696fca6efbdcdd87248b0997a359572))
+- blvm-node: Bump version to 0.4.5 for release [skip ci] ([553260e7ed0f](https://github.com/BTCDecoded/blvm-node/commit/553260e7ed0f6b9ce6f054c3e2bf91e6688e1e5e))
+- blvm-node: Bump version to 0.4.6 for release [skip ci] ([1fc15b637768](https://github.com/BTCDecoded/blvm-node/commit/1fc15b637768445e89e331aa51ccea2cac094b96))
+- blvm-node: Bump version to 0.4.7 for release [skip ci] ([51134936904e](https://github.com/BTCDecoded/blvm-node/commit/51134936904edc90fd4b65eec00daf5a88408377))
+- blvm-node: chore(deps): drop local unused patch entries from Cargo.lock ([6a73be2a6955](https://github.com/BTCDecoded/blvm-node/commit/6a73be2a69559ef37d2a4647cc1adb6839823d1b))
+- blvm-node: Bump version to 0.4.8 for release [skip ci] ([798ce5bed143](https://github.com/BTCDecoded/blvm-node/commit/798ce5bed143c61b2edbe3c40dbd1d87c1aafae7))
+- blvm-node: test(node): fix chain view deadlock and network magic race in lib tests ([b9fa62b89ff0](https://github.com/BTCDecoded/blvm-node/commit/b9fa62b89ff0318f98af349126c772025dfe18b7))
+- blvm-node: Bump version to 0.4.9 for release [skip ci] ([3eab30aef3f2](https://github.com/BTCDecoded/blvm-node/commit/3eab30aef3f2afff7c2ff4f1b972efae55b5595b))
+- blvm-node: Bump version to 0.4.10 for release [skip ci] ([ba0fcca85e88](https://github.com/BTCDecoded/blvm-node/commit/ba0fcca85e881e01f8439de684e6ac26def4333b))
+- blvm-node: test(node): cover module RPC batches and IPv6 redirects end to end ([0900db6ab325](https://github.com/BTCDecoded/blvm-node/commit/0900db6ab3259947b9fb36cbd5b6751bef2fb2b7))
+- blvm-node: test(node): cover remaining hunt 16 branches ([f1a3bc774656](https://github.com/BTCDecoded/blvm-node/commit/f1a3bc77465652d47ce50b08c6312da862a017c9))
+- blvm-node: build(deps): update to published strict context crates ([38e8b2adf18b](https://github.com/BTCDecoded/blvm-node/commit/38e8b2adf18b005890bfe6a362f597b99c471928))
+- blvm-node: Bump version to 0.4.11 for release [skip ci] ([3afa29b22024](https://github.com/BTCDecoded/blvm-node/commit/3afa29b220240a71714474ab5532171efa102dc9))
+- blvm-node: ci: test optional ctv without enabling it by default ([681dadec5596](https://github.com/BTCDecoded/blvm-node/commit/681dadec55968fd62b9a351ba39c91be2c4a08dc))
+- blvm-node: Bump version to 0.4.14 for release [skip ci] ([88151cc10ef0](https://github.com/BTCDecoded/blvm-node/commit/88151cc10ef0eb42ed546c98d7fe48f750cd7b5c))
+- blvm-node: Bump version to 0.4.15 for release [skip ci] ([0cfc35be47bc](https://github.com/BTCDecoded/blvm-node/commit/0cfc35be47bccae0d326f196664815fd800a90bc))
+- blvm-consensus: docs: record comment decisions and link the comments ([e2e236ef49b4](https://github.com/BTCDecoded/blvm-consensus/commit/e2e236ef49b44154ce7426373242065efc98725a))
+- blvm-protocol: Bump version to 0.1.71 for release [skip ci] ([ef633cec4c74](https://github.com/BTCDecoded/blvm-protocol/commit/ef633cec4c74b39e5f9ef411476e85ee68cf137f))
+- blvm-protocol: Bump version to 0.1.72 for release [skip ci] ([9ef1ab70ee15](https://github.com/BTCDecoded/blvm-protocol/commit/9ef1ab70ee15a0321f227de927337061b67e064b))
+- blvm-protocol: Bump version to 0.1.73 for release [skip ci] ([c2480b62e425](https://github.com/BTCDecoded/blvm-protocol/commit/c2480b62e425c32b726910c5b2e73d47bc218695))
+- blvm-protocol: Bump version to 0.1.74 for release [skip ci] ([a47044f85067](https://github.com/BTCDecoded/blvm-protocol/commit/a47044f85067cd10e04beedb54b237a5af1acf64))
+- blvm-protocol: Bump version to 0.1.75 for release [skip ci] ([ecfe414cf08d](https://github.com/BTCDecoded/blvm-protocol/commit/ecfe414cf08dbe5b61a63d1b4a1563e1b61a9cc7))
+- blvm-protocol: Bump version to 0.1.76 for release [skip ci] ([312f9d09fcb4](https://github.com/BTCDecoded/blvm-protocol/commit/312f9d09fcb44a35268269016aead50bbb03ccf5))
+- blvm-protocol: docs: drop the stale iroh 0.95 serde comment ([ff69822b3405](https://github.com/BTCDecoded/blvm-protocol/commit/ff69822b3405b7cdf0ca78be9613135451d77590))
+- blvm-protocol: Bump version to 0.1.77 for release [skip ci] ([00afd218e3b4](https://github.com/BTCDecoded/blvm-protocol/commit/00afd218e3b40acb08cbb199be5f54702bef2186))
+- blvm-sdk: Bump version to 0.1.35 for release [skip ci] ([dee1ae6e22ea](https://github.com/BTCDecoded/blvm-sdk/commit/dee1ae6e22ea42fd065539d924ef932f1e9f54b0))
+- blvm-sdk: docs: record comment decisions and link the comments ([93d80beeca9c](https://github.com/BTCDecoded/blvm-sdk/commit/93d80beeca9cdb8e40d07dff3d00bad5af0a0473))
+- blvm-sdk: Bump version to 0.1.36 for release [skip ci] ([c63ec63da57e](https://github.com/BTCDecoded/blvm-sdk/commit/c63ec63da57efdab3f8a7e189bba2dddff008ddc))
+- blvm-sdk: Bump version to 0.1.37 for release [skip ci] ([63591f393d08](https://github.com/BTCDecoded/blvm-sdk/commit/63591f393d0809c9fdb7c7ed1781736f3bc9f65b))
+- blvm-sdk: Bump version to 0.1.39 for release [skip ci] ([cf73e9ea6bae](https://github.com/BTCDecoded/blvm-sdk/commit/cf73e9ea6baef89ba0360ef3cede183401762198))
+- blvm-primitives: Bump version to 0.1.50 for release [skip ci] ([eba39258ae39](https://github.com/BTCDecoded/blvm-primitives/commit/eba39258ae39de49f1a9df35070fc9308c3d4576))
+- blvm-primitives: docs: record comment decisions and link the comments ([7b12b7e77f9d](https://github.com/BTCDecoded/blvm-primitives/commit/7b12b7e77f9d6c1556d10c589a1fe248a1ae9a7c))
+- blvm-primitives: Bump version to 0.1.51 for release [skip ci] ([90521fd2b1ee](https://github.com/BTCDecoded/blvm-primitives/commit/90521fd2b1ee3d97c9c48f4c3f6fc108c5f5aeef))
+- blvm-primitives: Bump version to 0.1.52 for release [skip ci] ([047c09175bbe](https://github.com/BTCDecoded/blvm-primitives/commit/047c09175bbe30f70f137cc8bd8057423d4eb349))
+- blvm-primitives: Bump version to 0.1.53 for release [skip ci] ([37e83a0f0ed0](https://github.com/BTCDecoded/blvm-primitives/commit/37e83a0f0ed08d9b8d59473828dc5c00de484576))
+- blvm-primitives: Bump version to 0.1.54 for release [skip ci] ([adcaa245eeab](https://github.com/BTCDecoded/blvm-primitives/commit/adcaa245eeab182f56990145485c4a4d42a5cf01))
+
+## [0.3.0-rc.16] - 2026-12-27
+
 Previous tag: v0.3.0-rc.15
 DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
@@ -40,7 +172,7 @@ Versions read from `Cargo.lock` at this revision.
 
 ### Fixes
 
-- None in this range.
+- fix(release): record linked crate notes and publish one rc asset set ([840e078a0ec8](https://github.com/BTCDecoded/blvm/commit/840e078a0ec8c6be342b5160c89fa474fb0d6383))
 
 ### Internal
 
