@@ -4,6 +4,50 @@ Each section is the commits since the previous tag, the linked crate commits bet
 
 ## [Unreleased]
 
+Previous tag: v0.3.0-rc.17
+DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
+
+### Linked crates
+
+Versions read from `Cargo.lock` at this revision.
+
+- `blvm-node` 0.4.15
+- `blvm-consensus` 0.1.118
+- `blvm-protocol` 0.1.77
+- `blvm-sdk` 0.1.39
+- `blvm-primitives` 0.1.54
+- `blvm-secp256k1` 0.1.26
+
+### Checksums
+
+- No checksum file at this revision.
+
+### Consensus
+
+- None in this range.
+
+### Breaking changes
+
+- None in this range.
+
+### Security
+
+- None in this range.
+
+### Features
+
+- None in this range.
+
+### Fixes
+
+- None in this range.
+
+### Internal
+
+- None in this range.
+
+## [0.3.0-rc.17] - 2027-01-01
+
 Previous tag: v0.3.0-rc.16
 DIFFERENTIAL_RECORD_ID: f2a1df5699c5bfa8168cd38e7b44c5c7d42c1c0d
 
@@ -60,6 +104,7 @@ Versions read from `Cargo.lock` at this revision.
 ### Fixes
 
 - fix(blvm): close config write races and record advisory corrections ([0b0d0fca0be7](https://github.com/BTCDecoded/blvm/commit/0b0d0fca0be76854a193707538ddbf5208692fe7))
+- fix(release): drop unused tracing-subscriber from the minimal allowlist ([30ce53275d21](https://github.com/BTCDecoded/blvm/commit/30ce53275d21aa29682763affa40b5962f9af168))
 - blvm-node: fix(ibd): keep the mutable UTXO tip out of age merges ([cd71fedb7e0d](https://github.com/BTCDecoded/blvm-node/commit/cd71fedb7e0d21bb61d6992251e11085f5b8473e))
 - blvm-node: fix(node): persist BIP157 filters in the coverage suite ([27fb7a98da50](https://github.com/BTCDecoded/blvm-node/commit/27fb7a98da50ca5a602ac97a5b77da932acf63c8))
 - blvm-node: fix(node): enforce BIP30 on disk reorgs ([2ff70f29becc](https://github.com/BTCDecoded/blvm-node/commit/2ff70f29becc563b60d467c492dbdf2e583d59d8))
@@ -93,6 +138,7 @@ Versions read from `Cargo.lock` at this revision.
 ### Internal
 
 - ci(release): pin Cargo.lock to node 0.4.15, sdk 0.1.39, and current linked crates ([a62fe7f7544e](https://github.com/BTCDecoded/blvm/commit/a62fe7f7544e30ad254717951d7cb9030f75548d))
+- docs(release): record the rc.16 tag section and refresh unreleased notes ([5f0db27c40f9](https://github.com/BTCDecoded/blvm/commit/5f0db27c40f9e16817bbd1b11be23bc5038439d4))
 - blvm-node: Bump version to 0.4.1 for release [skip ci] ([6114e2260922](https://github.com/BTCDecoded/blvm-node/commit/6114e2260922174497dd1bc29663dd6321f07ec1))
 - blvm-node: Bump version to 0.4.2 for release [skip ci] ([83372c5aa02a](https://github.com/BTCDecoded/blvm-node/commit/83372c5aa02a04a2c59b80c1dbd9ae6b8256281d))
 - blvm-node: Bump version to 0.4.3 for release [skip ci] ([9cf1c5bc4996](https://github.com/BTCDecoded/blvm-node/commit/9cf1c5bc4996b020c03c6ebf18301b7687bd5fbd))

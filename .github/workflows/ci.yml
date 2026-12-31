@@ -891,11 +891,14 @@ jobs:
         id: build_rpm
         continue-on-error: true
         run: |
-          export CARGO_TARGET_DIR=/tmp/gh-blvm-release-build/${{ github.run_id }}/target
           VERSION="${{ steps.version.outputs.version }}"
-          cargo generate-rpm --target-dir /tmp/gh-blvm-release-build/${{ github.run_id }}/target 2>&1
-          RPM=$(find /tmp/gh-blvm-release-build/${{ github.run_id }}/target -name "*.rpm" | head -1)
-          if [ -n "$RPM" ]; then
+          TARGET_DIR=/tmp/gh-blvm-release-build/${{ github.run_id }}/target
+          # cargo-generate-rpm rejects hyphens in 0.3.0-rc.N. package-rpm.sh
+          # rewrites the version to 0.3.0~rc.N, matching the aarch64 package.
+          chmod +x scripts/package-rpm.sh
+          bash scripts/package-rpm.sh "$VERSION" x86_64 "${TARGET_DIR}/release/blvm"
+          RPM="artifacts/blvm-${VERSION}-1.x86_64.rpm"
+          if [ -f "$RPM" ]; then
             RPMNAME="blvm-${VERSION}-1.x86_64.rpm"
             cp "$RPM" "./${RPMNAME}"
             echo "✅ .rpm: ${RPMNAME}"
